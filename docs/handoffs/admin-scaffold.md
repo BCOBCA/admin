@@ -1,6 +1,6 @@
 # Admin scaffold
 
-- Independent admin/ project with its own package-lock.json and Git repository; no commit created.
+- Independent admin/ project with its own package-lock.json and private GitHub repository: https://github.com/BCOBCA/admin. Default branch: main.
 - Expo SDK 58, Expo Router, strict TypeScript, ESLint. Port 8084; launch with `npm run web`.
 - Ten blank routes: overview (/), stores, users, products, orders, reviews, support, vouchers, finance, affiliate. Each returns null; root Stack hides its own headers.
 - AdminShell supplies a red header and white sidebar using buyer palette tokens. Desktop sidebar is 216px; below 900px the menu opens a dismissible drawer. All ten links reflect the current route. Page contents remain empty.

@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "BCOBCA Admin",
+    "slug": "bcobca-admin",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "bcobca-admin",
+    "userInterfaceStyle": "light",
+    "ios": { "supportsTablet": true, "bundleIdentifier": "com.bcobca.admin" },
+    "android": { "package": "com.bcobca.admin" },
+    "web": { "output": "single", "name": "BCOBCA Admin" },
+    "plugins": ["expo-router"]
+  }
+}

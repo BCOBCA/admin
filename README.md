@@ -1,7 +1,7 @@
 # BCOBCA Admin
 
 Dự án admin dùng Expo Router và TypeScript, cùng nền tảng với frontend và seller.
-Hiện có header và sidebar chuyển trang theo phong cách app người dùng. Nội dung từng trang vẫn trống, chưa kết nối API.
+Có trang đăng nhập quản trị và quản lý phiên qua API xác thực. Header và sidebar chuyển trang theo phong cách app người dùng; nội dung các trang nghiệp vụ vẫn trống.
 
 ## Chạy dự án
 
@@ -11,12 +11,13 @@ npm install
 npm run web
 ```
 
-Địa chỉ: http://localhost:8084. Không cần file `.env`.
+Địa chỉ: http://localhost:8084. API mặc định: `http://localhost:5000/api`. Có thể sao chép `.env.example` thành `.env` để đặt `EXPO_PUBLIC_API_BASE_URL`; khởi động lại Expo khi thay đổi. Backend phải cho phép origin admin trong `Cors__Origins` (đã bổ sung `http://localhost:8084` vào cấu hình local và mẫu; khởi động lại backend để áp dụng).
 
 ## Các trang
 
 | Route | Chức năng dự kiến |
 | --- | --- |
+| `/login` | Đăng nhập Admin/SuperAdmin |
 | `/` | Tổng quan |
 | `/stores` | Cửa hàng |
 | `/users` | Người dùng |
@@ -28,13 +29,18 @@ npm run web
 | `/finance` | Tài chính |
 | `/affiliate` | Affiliate |
 
-Mỗi route nằm trong `app/`, trả về `null`. Sidebar hiển thị trên desktop; màn hình dưới 900px mở menu bằng nút ở header. Mục đang chọn được tô đỏ. Có thể mở từng đường dẫn trực tiếp; chưa có đăng nhập.
+Các route nghiệp vụ nằm trong `app/`, trả về `null`. Sidebar hiển thị trên desktop; màn hình dưới 900px mở menu bằng nút ở header. Mục đang chọn được tô đỏ. Khi chưa có phiên hợp lệ, các route quản trị tự chuyển về `/login`.
+
+Access token chỉ giữ trong bộ nhớ. Web sử dụng refresh cookie HttpOnly của backend; ghi nhớ đăng nhập chỉ lưu cờ lựa chọn, không lưu token hay mật khẩu. Không chọn ghi nhớ thì chỉ khôi phục trong tab hiện tại. Native giữ refresh token trong bộ nhớ, cần đăng nhập lại khi khởi động ứng dụng.
+
+Token hết hạn sẽ tự refresh theo thời gian và khi quay lại ứng dụng/tab. Request nhận 401 chia sẻ một refresh rồi thử lại đúng một lần. Refresh thất bại hoặc request sau refresh tiếp tục bị 401 thì xóa phiên và về đăng nhập. Lỗi API thông thường như 403/500 không tự đăng xuất. Các API nghiệp vụ mới phải dùng `api` trong `src/services/api.ts` để áp dụng luồng này.
 
 Khung dùng chung: `src/components/AdminShell.tsx`. Danh sách menu: `src/navigation/items.ts`. Màu sắc: `src/theme.ts`, đồng bộ với app người dùng.
 
 ## Kiểm tra
 
 ```powershell
+npm test
 npm run typecheck
 npm run lint
 npm run build

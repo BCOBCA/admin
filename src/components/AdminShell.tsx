@@ -1,10 +1,11 @@
 import { useState, type PropsWithChildren } from 'react';
 import { Link, usePathname } from 'expo-router';
-import { Menu, X } from 'lucide-react-native';
+import { LogOut, Menu, X } from 'lucide-react-native';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { navigationItems } from '../navigation/items';
 import { colors } from '../theme';
+import { useSession } from '../auth/SessionProvider';
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
@@ -27,6 +28,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 export function AdminShell({ children }: PropsWithChildren) {
+  const { logout } = useSession();
   const { width } = useWindowDimensions();
   const desktop = width >= 900;
   const [menuOpen, setMenuOpen] = useState(false);
@@ -39,7 +41,7 @@ export function AdminShell({ children }: PropsWithChildren) {
         <Text style={[styles.brand, !desktop && styles.mobileBrand]}>Báo chí Online BCA</Text>
         {desktop && <View style={styles.adminBadge}><Text style={styles.adminBadgeText}>Quản trị</Text></View>}
       </View>
-      <Text accessibilityRole="header" numberOfLines={1} style={styles.pageTitle}>{currentPage}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Text accessibilityRole="header" numberOfLines={1} style={styles.pageTitle}>{currentPage}</Text><Pressable accessibilityRole="button" accessibilityLabel="Đăng xuất" onPress={() => void logout()} style={styles.iconButton}><LogOut size={19} color={colors.surface} /></Pressable></View>
     </View>
     <View style={styles.body}>
       {desktop && <Sidebar />}

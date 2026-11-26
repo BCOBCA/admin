@@ -1,8 +1,22 @@
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ActivityIndicator, Text, View } from 'react-native';
+import { SessionProvider, useSession } from '../src/auth/SessionProvider';
 import { AdminShell } from '../src/components/AdminShell';
+import { navigationItems } from '../src/navigation/items';
 import { colors } from '../src/theme';
 
+function SessionRoutes() {
+  const pathname = usePathname();
+  const { user, ready } = useSession();
+  if (!ready) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, backgroundColor: colors.background }}><ActivityIndicator color={colors.primary} /><Text accessibilityLiveRegion="polite">Đang khôi phục phiên đăng nhập…</Text></View>;
+  const content = <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+    <Stack.Protected guard={!user}><Stack.Screen name="login" /></Stack.Protected>
+    <Stack.Protected guard={!!user}>{navigationItems.map(item => <Stack.Screen key={item.href} name={item.href === '/' ? 'index' : item.href.slice(1)} />)}</Stack.Protected>
+  </Stack>;
+  return user && pathname !== '/login' ? <AdminShell>{content}</AdminShell> : content;
+}
+
 export default function RootLayout() {
-  return <SafeAreaProvider><AdminShell><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }} /></AdminShell></SafeAreaProvider>;
+  return <SafeAreaProvider><SessionProvider><SessionRoutes /></SessionProvider></SafeAreaProvider>;
 }

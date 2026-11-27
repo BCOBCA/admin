@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { ArrowUp, CheckCircle2, ChevronDown, Clock3, Filter, PauseCircle, Plus, RefreshCw, Search, Store } from 'lucide-react-native';
 import { number } from '../features/dashboard';
@@ -14,9 +14,10 @@ import { StoreDocumentView, type StoreDocument } from '../components/stores/Stor
 
 type Dialog = 'create' | 'edit' | 'more' | 'activate' | 'suspend' | 'ban' | 'approve' | 'reject' | null;
 export default function StoresScreen() {
-  const params = useLocalSearchParams<{ dashboardStatus?: string }>();
+  const params = useLocalSearchParams<{ dashboardStatus?: string; storeId?: string; tab?: string }>();
+  const router = useRouter();
   const { width } = useWindowDimensions();
-  const [detailView, setDetailView] = useState<{ id: string | null; tab: StoreDetailTab; expanded: boolean }>({ id: null, tab: 'overview', expanded: false });
+  const [detailView, setDetailView] = useState<{ id: string | null; tab: StoreDetailTab; expanded: boolean }>(() => ({ id: typeof params.storeId === 'string' ? params.storeId : null, tab: params.tab === 'products' || params.tab === 'orders' ? params.tab : 'overview', expanded: typeof params.storeId === 'string' && !!params.storeId }));
   const state = useStoreManagement(typeof params.dashboardStatus === 'string' ? params.dashboardStatus : undefined, false, detailView.expanded ? detailView.id ?? undefined : undefined);
   const [dialog, setDialog] = useState<Dialog>(null); const [saving, setSaving] = useState(false); const [actionError, setActionError] = useState(''); const [notice, setNotice] = useState('');
   const [file, setFile] = useState<StoreDocument | null>(null);
@@ -46,7 +47,7 @@ export default function StoresScreen() {
   };
   const detailContent = <>
     {state.detailBusy && <View style={styles.detailLoading}><ActivityIndicator size="small" color="#EB2A3B" /><Text style={ui.muted}>Đang tải chi tiết…</Text></View>}
-    {state.detailError ? <View style={[ui.panel, styles.detailLoading]}><Text role="alert" style={ui.error}>{state.detailError}</Text><Pressable accessibilityRole="button" onPress={state.refresh} style={ui.secondary}><Text style={ui.bodyText}>Thử lại</Text></Pressable></View> : detail && <StoreDetailPanel key={detail.store.id} detail={detail} days={state.days} setDays={state.setDays} tab={detailTab} onTabChange={tab => setDetailView({ id: state.selected, tab, expanded })} expanded={expanded} onClose={backToList} onSectionPage={state.setSectionPage} onEdit={() => open('edit')} onStatus={active => open(active ? 'activate' : 'suspend')} onSuspendOwner={() => open('ban')} onReview={approved => open(approved ? 'approve' : 'reject')} onDocument={setFile} onMore={() => open('more')} />}
+    {state.detailError ? <View style={[ui.panel, styles.detailLoading]}><Text role="alert" style={ui.error}>{state.detailError}</Text><Pressable accessibilityRole="button" onPress={state.refresh} style={ui.secondary}><Text style={ui.bodyText}>Thử lại</Text></Pressable></View> : detail && <StoreDetailPanel key={detail.store.id} detail={detail} days={state.days} setDays={state.setDays} ordersRange={state.ordersRange} ordersPreset={state.ordersPreset} setOrdersRange={state.setOrdersRange} tab={detailTab} onTabChange={tab => setDetailView({ id: state.selected, tab, expanded })} expanded={expanded} onClose={backToList} onSectionPage={state.setSectionPage} onProduct={id => router.push(`/stores/${detail.store.id}/products/${id}`)} onOrder={id => router.push(`/stores/${detail.store.id}/orders/${id}`)} onEdit={() => open('edit')} onStatus={active => open(active ? 'activate' : 'suspend')} onSuspendOwner={() => open('ban')} onReview={approved => open(approved ? 'approve' : 'reject')} onDocument={setFile} onMore={() => open('more')} />}
     {!!actionError && !dialog && <Text role="alert" style={ui.error}>{actionError}</Text>}
   </>;
   const summary = state.summary;

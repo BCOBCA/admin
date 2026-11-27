@@ -1,18 +1,21 @@
+import type { DateRange } from './dashboard';
 export type StoreStatus = 'all' | 'active' | 'pending' | 'inactive';
 export type StoreFilters = { search: string; status: StoreStatus; verification: string; joined: string; sort: string; page: number };
 export type StoreRow = { id: string; name: string; slug: string; logoUrl: string; ownerName: string; email: string; phone: string; createdAt: string; updatedAt: string; status: Exclude<StoreStatus, 'all'>; isVerified: boolean; active: boolean; ownerSuspended?: boolean; canSuspendOwner?: boolean };
 export type StoreSummary = { total: number; pending: number; active: number; inactive: number; growth: number | null };
 export type StorePage = { items: StoreRow[]; page: number; pageSize: number; totalItems: number };
 export type StorePreview = { id: string; title: string; subtitle: string; value: number | null; createdAt: string | null };
+export type StoreProduct = { id: string; name: string; sku: string; imageUrl: string; categoryName: string; brandName: string; description: string; basePrice: number; salePrice: number | null; stockQuantity: number; reservedQuantity: number; availableStock: number; variantCount: number; status: number; isDeleted: boolean; createdAt: string; updatedAt: string };
+export type StoreOrder = { id: string; code: string; status: string; paymentStatus: string; paymentMethod: string; recipientName: string; recipientPhone: string; totalAmount: number; itemCount: number; quantity: number; createdAt: string; firstItem: null | { productId: string; name: string; imageUrl: string; quantity: number } };
 export type StoreReview = { id: string; displayName: string; rating: number; content: string; createdAt: string | null; reply: null | { content: string; storeName: string; updatedAt: string } };
 export type StoreSection = 'products' | 'orders' | 'reviews' | 'history';
 export type StoreSectionPages = Record<StoreSection, number>;
 export type StoreSectionPage = { page: number; pageSize: number; totalItems: number };
 export const initialSectionPages: StoreSectionPages = { products: 1, orders: 1, reviews: 1, history: 1 };
-export function storeDetailQuery(days: number, pages: StoreSectionPages) {
-  return new URLSearchParams({ days: String(days), pageSize: '10', ...Object.fromEntries(Object.entries(pages).map(([key, value]) => [`${key}Page`, String(value)])) }).toString();
+export function storeDetailQuery(days: number, pages: StoreSectionPages, ordersRange?: DateRange) {
+  return new URLSearchParams({ days: String(days), pageSize: '10', ...(ordersRange ? { ordersFrom: ordersRange.from, ordersTo: ordersRange.to } : {}), ...Object.fromEntries(Object.entries(pages).map(([key, value]) => [`${key}Page`, String(value)])) }).toString();
 }
-export type StoreDetail = { pagination?: Record<StoreSection, StoreSectionPage>; reviewDetails?: StoreReview[]; store: StoreRow; description: string; categories: string; stats: { products: number; orders: number; sales: number; rating: number | null; reviews: number }; verification: null | { id: string; legalName: string; taxCode: string; representativeName: string; status: number; rejectionReason: string | null; createdAt: string; documents: string[] }; products: StorePreview[]; orders: StorePreview[]; reviews: StorePreview[]; history: StorePreview[] };
+export type StoreDetail = { orderDetails?: StoreOrder[]; pagination?: Record<StoreSection, StoreSectionPage>; productDetails?: StoreProduct[]; reviewDetails?: StoreReview[]; store: StoreRow; description: string; categories: string; stats: { products: number; orders: number; sales: number; rating: number | null; reviews: number }; verification: null | { id: string; legalName: string; taxCode: string; representativeName: string; status: number; rejectionReason: string | null; createdAt: string; documents: string[] }; products: StorePreview[]; orders: StorePreview[]; reviews: StorePreview[]; history: StorePreview[] };
 export type StoreInput = { name: string; slug: string; email: string; phone: string; description: string; updatedAt?: string };
 export const statusLabels = { all: 'Tất cả', active: 'Đang hoạt động', pending: 'Chờ duyệt', inactive: 'Ngừng hoạt động' };
 export function storeActivityActions(store: Pick<StoreRow, 'active' | 'ownerSuspended' | 'canSuspendOwner'>) {
@@ -52,5 +55,16 @@ export function decodeStoreDetail(value: unknown): StoreDetail {
     return p && count(p.page) && p.page >= 1 && count(p.pageSize) && p.pageSize >= 1 && p.pageSize <= 20 && count(p.totalItems)
       && p.page <= Math.max(1, Math.ceil(p.totalItems / p.pageSize)) && d[key].length <= p.pageSize;
   }))) throw invalid();
+  if (d.productDetails !== undefined && (!Array.isArray(d.productDetails) || d.productDetails.length !== d.products.length
+    || !d.productDetails.every((p, i) => p && p.id === d.products[i].id
+      && [p.id, p.name, p.sku, p.imageUrl, p.categoryName, p.brandName, p.description].every(text) && p.description.length <= 500
+      && Number.isFinite(p.basePrice) && p.basePrice >= 0 && (p.salePrice === null || Number.isFinite(p.salePrice) && p.salePrice >= 0)
+      && [p.stockQuantity, p.reservedQuantity, p.availableStock, p.variantCount].every(count)
+      && Number.isInteger(p.status) && typeof p.isDeleted === 'boolean' && date(p.createdAt) && date(p.updatedAt)))) throw invalid();
+  if (d.orderDetails !== undefined && (!Array.isArray(d.orderDetails) || d.orderDetails.length !== d.orders.length
+    || !d.orderDetails.every((o, i) => o && o.id === d.orders[i].id
+      && [o.id, o.code, o.status, o.paymentStatus, o.paymentMethod, o.recipientName, o.recipientPhone].every(text)
+      && Number.isFinite(o.totalAmount) && o.totalAmount >= 0 && count(o.itemCount) && count(o.quantity) && date(o.createdAt)
+      && (o.firstItem === null || o.firstItem && [o.firstItem.productId, o.firstItem.name, o.firstItem.imageUrl].every(text) && count(o.firstItem.quantity) && o.firstItem.quantity >= 1)))) throw invalid();
   return d;
 }

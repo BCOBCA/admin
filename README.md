@@ -20,7 +20,11 @@ npm run web
 | `/login` | Đăng nhập Admin/SuperAdmin |
 | `/` | Tổng quan: chỉ số, biểu đồ, đơn hàng gần đây, sản phẩm bán chạy |
 | `/stores` | Cửa hàng |
-| `/users` | Người dùng |
+| `/stores/:storeId/products/:id` | Chi tiết sản phẩm của shop, chỉ xem |
+| `/stores/:storeId/orders/:id` | Chi tiết đơn hàng của shop, chỉ xem |
+| `/users` | Danh sách, thống kê, tìm kiếm và lọc người dùng |
+| `/users/:id` | Hồ sơ, đơn hàng, cửa hàng, đánh giá, lịch sử; khóa/mở khóa có lý do |
+| `/users/:id/orders/:orderId` | Chi tiết đơn đã mua, dùng chung form cửa hàng, chỉ xem |
 | `/products` | Sản phẩm |
 | `/orders` | Đơn hàng |
 | `/reviews` | Đánh giá |

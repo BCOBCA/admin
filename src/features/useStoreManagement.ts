@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { dateRange, type DateRange, type Preset } from './dashboard';
 import { api } from '../services/api';
 import { initialSectionPages, storeDetailQuery, type StoreSection, decodeStoreDetail, decodeStorePage, decodeStoreSummary, initialFilters, storeQuery, type StoreDetail, type StoreFilters, type StorePage, type StoreSummary } from './stores';
 
@@ -12,12 +13,13 @@ export function useStoreManagement(deepLink?: string, autoSelect = true, pinnedS
   const [detailResult, setDetailResult] = useState<Result<StoreDetail>>(empty);
   const [selection, updateSelection] = useState<string | null>(null);
   const selected = pinnedStoreId ?? selection;
-  const [days, updateDays] = useState(7);
+  const [days, setDays] = useState(7);
+  const [ordersPeriod, setOrdersPeriod] = useState<{ range: DateRange; preset: Preset }>(() => ({ range: dateRange('week'), preset: 'week' }));
   const [sectionPages, setSectionPages] = useState(initialSectionPages);
   const setSelected = (id: string | null) => { updateSelection(id); setSectionPages(initialSectionPages); };
   const setSectionPage = (section: StoreSection, page: number) => setSectionPages(previous => ({ ...previous, [section]: page }));
-  const setDays = (value: number) => { updateDays(value); setSectionPage('orders', 1); };
-  const detailQuery = storeDetailQuery(days, sectionPages);
+  const setOrdersRange = (range: DateRange, preset: Preset) => { setOrdersPeriod({ range, preset }); setSectionPage('orders', 1); };
+  const detailQuery = storeDetailQuery(days, sectionPages, ordersPeriod.range);
   const [revision, setRevision] = useState(0);
   const query = storeQuery(filters);
   const summaryKey = String(revision);
@@ -48,7 +50,7 @@ export function useStoreManagement(deepLink?: string, autoSelect = true, pinnedS
   }, [selected, detailQuery, detailKey]);
   const filter = (patch: Partial<StoreFilters>) => setFilterState({ source: deepLink, filters: { ...filters, ...patch, page: patch.page ?? 1 } });
   return {
-    filters, filter, selected, setSelected, sectionPages, setSectionPage, days, setDays, refresh: () => setRevision(value => value + 1),
+    filters, filter, selected, setSelected, sectionPages, setSectionPage, days, setDays, ordersRange: ordersPeriod.range, ordersPreset: ordersPeriod.preset, setOrdersRange, refresh: () => setRevision(value => value + 1),
     page: listResult.key === listKey ? listResult.data : null, busy: listResult.key !== listKey, error: listResult.key === listKey ? listResult.error : '',
     summary: summaryResult.key === summaryKey ? summaryResult.data : null, summaryError: summaryResult.key === summaryKey ? summaryResult.error : '',
     detail: detailResult.key === detailKey ? detailResult.data : null,

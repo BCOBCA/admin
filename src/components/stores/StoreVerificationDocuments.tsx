@@ -37,12 +37,12 @@ export function StoreVerificationDocuments({ storeId, verificationId, documents,
 }
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   card: { width: '100%', minWidth: 0, borderWidth: 1, borderColor: '#EDE9F0', borderRadius: 8, overflow: 'hidden' },
   half: { width: '48%', flexGrow: 1 },
-  title: { fontSize: 13, fontWeight: '600', color: '#3A3641', padding: 12 },
+  title: { fontSize: 13, fontWeight: '600', color: '#3A3641', padding: 10 },
   preview: { backgroundColor: '#F8F7FA', padding: 8 },
-  image: { width: '100%', aspectRatio: 1.586, maxHeight: 480 },
-  license: { aspectRatio: undefined, height: 480 },
-  status: { minHeight: 180, padding: 16, alignItems: 'center', justifyContent: 'center', gap: 12 },
+  image: { width: '100%', aspectRatio: 1.586, maxHeight: 240 },
+  license: { aspectRatio: undefined, height: 320, maxHeight: 320 },
+  status: { minHeight: 140, padding: 16, alignItems: 'center', justifyContent: 'center', gap: 12 },
 });

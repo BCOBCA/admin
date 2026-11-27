@@ -13,7 +13,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
     <Text style={styles.navHeading}>QUẢN LÝ HỆ THỐNG</Text>
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.navList}>
       {navigationItems.map(({ href, label, Icon }) => {
-        const active = pathname === href;
+        const active = pathname === href || href !== '/' && pathname.startsWith(`${href}/`);
         return <Link key={href} href={href} asChild aria-current={active ? 'page' : undefined}>
           <Pressable accessibilityRole="link" accessibilityLabel={label} accessibilityState={{ selected: active }} onPress={onNavigate}
             style={StyleSheet.flatten([styles.navItem, onNavigate && styles.touchNavItem, active && styles.activeItem])}>
@@ -34,7 +34,7 @@ export function AdminShell({ children }: PropsWithChildren) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const pathname = usePathname();
-  const currentPage = navigationItems.find(item => item.href === pathname)?.label ?? 'Quản trị';
+  const currentPage = navigationItems.find(item => item.href === pathname || item.href !== '/' && pathname.startsWith(`${item.href}/`))?.label ?? 'Quản trị';
   return <SafeAreaView style={styles.root} edges={['top', 'left', 'right']}>
     <View style={styles.header}>
       <View style={styles.headerBrand}>

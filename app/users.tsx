@@ -1,3 +1,1 @@
-export default function UsersScreen() {
-  return null;
-}
+export { default } from '../src/screens/UsersScreen';

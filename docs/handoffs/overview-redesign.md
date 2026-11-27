@@ -1,0 +1,9 @@
+# Admin overview reference redesign
+
+- Six metrics: total users/stores/products, period orders, completed merchandise GMV and recorded platform settlement fees. Two desktop rows: trading chart/order status/tasks; recent orders/store status/top three products. Panels stretch to equal row heights; narrow screens stack. Calendar presets are retained.
+- Backend GET `/api/admin/dashboard` adds totalUsers, totalStores, totalProducts, gmv, platformRevenue, tradingDaily, storeStatuses, tasks; legacy fields remain. Deploy the matching backend before using the updated frontend decoder.
+- GMV uses completed non-refunded orders by creation date. Platform revenue uses PENDING/PAID settlement fees by settlement creation date, excluding refunded or incomplete parent orders. Both have zero-filled Vietnam-day series and equal preceding-period comparisons.
+- Total entity cards are current snapshots; growth is calculated from creation counts at range end versus range start among currently retained records. Historical deletions/statuses cannot be reconstructed. Store status and task queues are live snapshots independent of date filters. Pending verification takes precedence over active state so doughnut categories do not overlap.
+- Product moderation and violation reporting are unavailable (null count displayed as dash; disabled), since no matching workflow exists. Current product status=0 means unlisted, not pending moderation. Inactive stores are labeled "Ngừng hoạt động" rather than asserting a disciplinary suspension.
+- Links preserve existing admin routes and pass selected IDs/status/date parameters. Several destination routes are existing placeholders; this change does not implement those management screens.
+- Verified: admin unit tests, typecheck, ESLint, Expo web export; 14 backend dashboard tests against isolated local PostgreSQL. Browser fixture is outside app source; desktop and 320/390px checked without horizontal page overflow or console errors.

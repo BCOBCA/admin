@@ -4,7 +4,7 @@
   "private": true,
   "main": "index.ts",
   "scripts": {
-    "test": "node --experimental-strip-types tests/session.test.mjs",
+    "test": "node --experimental-strip-types tests/session.test.mjs && node --experimental-strip-types tests/dashboard.test.mjs && node --experimental-strip-types tests/stores.test.mjs",
     "start": "expo start --port 8084",
     "web": "expo start --web --port 8084",
     "android": "expo start --android --port 8084",

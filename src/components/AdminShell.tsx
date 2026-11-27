@@ -1,6 +1,6 @@
 import { useState, type PropsWithChildren } from 'react';
 import { Link, usePathname } from 'expo-router';
-import { LogOut, Menu, X } from 'lucide-react-native';
+import { ChevronDown, LogOut, Menu, UserRound, X } from 'lucide-react-native';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { navigationItems } from '../navigation/items';
@@ -28,21 +28,25 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 export function AdminShell({ children }: PropsWithChildren) {
-  const { logout } = useSession();
+  const { user, logout } = useSession();
   const { width } = useWindowDimensions();
   const desktop = width >= 900;
   const [menuOpen, setMenuOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const pathname = usePathname();
   const currentPage = navigationItems.find(item => item.href === pathname)?.label ?? 'Quản trị';
   return <SafeAreaView style={styles.root} edges={['top', 'left', 'right']}>
     <View style={styles.header}>
       <View style={styles.headerBrand}>
-        {!desktop && <Pressable accessibilityRole="button" accessibilityLabel="Mở menu quản trị" accessibilityState={{ expanded: menuOpen }} onPress={() => setMenuOpen(true)} style={styles.iconButton}><Menu size={23} color={colors.surface} /></Pressable>}
-        <Text style={[styles.brand, !desktop && styles.mobileBrand]}>Báo chí Online BCA</Text>
+        {!desktop && <Pressable accessibilityRole="button" accessibilityLabel="Mở menu quản trị" accessibilityState={{ expanded: menuOpen }} onPress={() => setMenuOpen(true)} style={styles.iconButton}><Menu size={23} color={colors.primary} /></Pressable>}
+        <Text style={[styles.brand, !desktop && styles.mobileBrand]}>{width < 600 ? 'BCA Admin' : 'Báo chí Online BCA'}</Text>
         {desktop && <View style={styles.adminBadge}><Text style={styles.adminBadgeText}>Quản trị</Text></View>}
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Text accessibilityRole="header" numberOfLines={1} style={styles.pageTitle}>{currentPage}</Text><Pressable accessibilityRole="button" accessibilityLabel="Đăng xuất" onPress={() => void logout()} style={styles.iconButton}><LogOut size={19} color={colors.surface} /></Pressable></View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Mở menu tài khoản quản trị" accessibilityState={{ expanded: accountOpen }} onPress={() => setAccountOpen(true)} style={styles.accountButton}>
+        <View style={styles.avatar}><UserRound size={18} color="#FFFFFF" /></View>{width >= 600 && <View style={styles.accountInfo}><Text numberOfLines={1} style={styles.accountName}>{user?.fullName || 'Admin'}</Text><Text style={styles.accountRole}>{user?.roles.includes('SuperAdmin') ? 'Super Admin' : 'Quản trị viên'}</Text></View>}<ChevronDown size={14} color={colors.muted} />
+      </Pressable>
     </View>
+    <Modal visible={accountOpen} transparent animationType="fade" onRequestClose={() => setAccountOpen(false)}><View style={styles.accountOverlay}><Pressable accessibilityRole="button" accessibilityLabel="Đóng menu tài khoản" onPress={() => setAccountOpen(false)} style={StyleSheet.absoluteFill} /><View accessibilityViewIsModal style={styles.accountMenu}><Text style={styles.accountMenuName}>{user?.fullName || 'Admin'}</Text><Text style={styles.accountMenuPage}>{currentPage}</Text><Pressable accessibilityRole="button" accessibilityLabel="Đăng xuất" onPress={() => { setAccountOpen(false); void logout(); }} style={styles.logout}><LogOut size={17} color={colors.primary} /><Text style={styles.logoutText}>Đăng xuất</Text></Pressable></View></View></Modal>
     <View style={styles.body}>
       {desktop && <Sidebar />}
       <View style={styles.content}>{children}</View>
@@ -60,14 +64,24 @@ export function AdminShell({ children }: PropsWithChildren) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.primary },
-  header: { minHeight: 52, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, backgroundColor: colors.primary },
+  root: { flex: 1, backgroundColor: colors.surface },
+  header: { minHeight: 60, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: '#EEEBF1' },
   headerBrand: { flexDirection: 'row', alignItems: 'center', gap: 12, flexShrink: 1 },
-  brand: { fontSize: 18, fontWeight: '700', color: colors.surface, flexShrink: 1 },
+  brand: { fontSize: 18, fontWeight: '700', color: colors.primary, flexShrink: 1 },
   mobileBrand: { fontSize: 16 },
-  adminBadge: { borderLeftWidth: 1, borderLeftColor: '#FFFFFF66', paddingLeft: 12 },
-  adminBadgeText: { color: colors.surface, fontSize: 12 },
-  pageTitle: { color: colors.surface, fontSize: 13, fontWeight: '600', flexShrink: 1 },
+  adminBadge: { borderLeftWidth: 1, borderLeftColor: colors.border, paddingLeft: 12 },
+  adminBadgeText: { color: colors.muted, fontSize: 12 },
+  accountButton: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
+  avatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#DE333C', borderWidth: 3, borderColor: '#FBE3E6', alignItems: 'center', justifyContent: 'center' },
+  accountInfo: { gap: 3, maxWidth: 150 },
+  accountName: { fontSize: 12, fontWeight: '600', color: colors.text },
+  accountRole: { fontSize: 10, color: colors.muted },
+  accountOverlay: { flex: 1, backgroundColor: '#18132109', alignItems: 'flex-end', paddingTop: 56, paddingRight: 20 },
+  accountMenu: { width: 230, padding: 16, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, boxShadow: '0px 8px 28px rgba(36, 22, 44, 0.12)' },
+  accountMenuName: { fontSize: 14, fontWeight: '600', color: colors.text },
+  accountMenuPage: { fontSize: 11, color: colors.muted, marginTop: 5, marginBottom: 12 },
+  logout: { flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 44, borderTopWidth: 1, borderTopColor: colors.border },
+  logoutText: { fontSize: 13, color: colors.primary },
   iconButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, flexDirection: 'row', backgroundColor: colors.background },
   sidebar: { width: 216, flexShrink: 0, backgroundColor: colors.surface, borderRightWidth: 1, borderRightColor: colors.border },

@@ -1,3 +1,1 @@
-export default function OverviewScreen() {
-  return null;
-}
+export { default } from '../src/screens/OverviewScreen';

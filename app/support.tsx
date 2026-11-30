@@ -1,3 +1,1 @@
-export default function SupportScreen() {
-  return null;
-}
+export { default } from '../src/screens/SupportScreen';

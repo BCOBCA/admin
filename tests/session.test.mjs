@@ -106,6 +106,19 @@ test('anonymous requests never call protected APIs', async () => {
   await assert.rejects(api.get('/admin/orders')); assert.equal(calls, 0);
 });
 
+test('financial idempotency key survives a session refresh retry', async () => {
+  const keys=[];let attempt=0;
+  const api=new AdminApi('http://test/api',async(url,init)=>{
+    if(url.endsWith('/login'))return reply(session());
+    if(url.endsWith('/refresh'))return reply(session('new'));
+    keys.push(new Headers(init.headers).get('Idempotency-Key'));
+    return attempt++===0?new Response(null,{status:401}):reply('created');
+  });
+  await api.login('admin','password');
+  assert.equal(await api.request('/admin/marketplace-finance/orders/order/exception-refund','POST',{reason:'Verified exception'},'finance-once'),'created');
+  assert.deepEqual(keys,['finance-once','finance-once']);
+});
+
 test('logout also prevents a late login response from reviving the session', async () => {
   const response = deferred(); const started = deferred();
   const api = new AdminApi('http://test/api', async url => {

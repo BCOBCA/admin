@@ -58,11 +58,12 @@ export class AdminApi {
     this.nativeRefreshToken = this.native ? result.refreshToken as string : null;
     this.publish({ user: { id: user.id, fullName: user.fullName, roles: user.roles }, expiresAt, error: '' });
   }
-  private async send(path: string, method: string, body?: unknown): Promise<unknown> {
+  private async send(path: string, method: string, body?: unknown, idempotencyKey?: string): Promise<unknown> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
     try {
       const headers: Record<string, string> = { Accept: 'application/json', 'Content-Type': 'application/json' };
+      if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
       if (this.token) headers.Authorization = `Bearer ${this.token}`;
       if (this.native) headers['X-Client-Platform'] = 'native';
       const fetcher = this.fetcher;
@@ -133,20 +134,20 @@ export class AdminApi {
     if (this.refreshing) { await this.refreshing; return; }
     if (Date.now() >= this.snapshot.expiresAt) await this.renew();
   }
-  async request(path: string, method = 'GET', body?: unknown): Promise<unknown> {
+  async request(path: string, method = 'GET', body?: unknown, idempotencyKey?: string): Promise<unknown> {
     const generation = this.generation;
     await this.ensureFresh(); this.assertGeneration(generation);
     if (!this.snapshot.user) throw new ApiError('Vui lòng đăng nhập quản trị.', 401);
     const token = this.token;
     try {
-      const data = await this.send(path, method, body); this.assertGeneration(generation); return data;
+      const data = await this.send(path, method, body, idempotencyKey); this.assertGeneration(generation); return data;
     } catch (error) {
       this.assertGeneration(generation);
       if (!(error instanceof ApiError) || error.status !== 401) throw error;
       if (token === this.token) await this.renew();
       this.assertGeneration(generation);
       try {
-        const data = await this.send(path, method, body); this.assertGeneration(generation); return data;
+        const data = await this.send(path, method, body, idempotencyKey); this.assertGeneration(generation); return data;
       } catch (retryError) {
         if (generation === this.generation && retryError instanceof ApiError && retryError.status === 401) this.clear('Phiên không còn hợp lệ. Vui lòng đăng nhập lại.');
         throw retryError;

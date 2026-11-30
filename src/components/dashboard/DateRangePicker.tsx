@@ -3,13 +3,14 @@ import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, X } from '
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { dateRange, formatDate, presetLabels, validateRange, vietnamToday, type DateRange, type Preset } from '../../features/dashboard';
 
-export function DateRangePicker({ range, preset, onChange }: { range: DateRange; preset: Preset; onChange: (range: DateRange, preset: Preset) => void }) {
+export function DateRangePicker({ range, preset, onChange, maxDate, maxDays=93, presets=['today','week','month','thisMonth','custom'] }: { range: DateRange; preset: Preset; maxDate?: string; maxDays?:number; presets?:Preset[]; onChange: (range: DateRange, preset: Preset) => void }) {
   const [mode, setMode] = useState<'presets' | 'calendar' | null>(null);
   const [draft, setDraft] = useState(range);
   const [edge, setEdge] = useState<'from' | 'to'>('from');
   const [month, setMonth] = useState(range.to.slice(0, 7));
   const [error, setError] = useState('');
   const today = vietnamToday();
+  const limit = maxDate ?? today;
   const [year, monthIndex] = month.split('-').map(Number);
   const first = new Date(Date.UTC(year, monthIndex - 1, 1));
   const offset = (first.getUTCDay() + 6) % 7;
@@ -21,7 +22,7 @@ export function DateRangePicker({ range, preset, onChange }: { range: DateRange;
     if (edge === 'from') { setDraft({ from: date, to: date > draft.to ? date : draft.to }); setEdge('to'); }
     else { setDraft({ from: date < draft.from ? date : draft.from, to: date }); setEdge('from'); }
   };
-  const apply = () => { const invalid = validateRange(draft.from, draft.to); setError(invalid); if (!invalid) { onChange(draft, 'custom'); setMode(null); } };
+  const apply = () => { const invalid = validateRange(draft.from, draft.to, limit, maxDays); setError(invalid); if (!invalid) { onChange(draft, 'custom'); setMode(null); } };
   return <>
     <View style={styles.filters}>
       <Pressable accessibilityRole="button" accessibilityLabel={`Khoảng thời gian: ${presetLabels[preset]}`} accessibilityState={{ expanded: mode === 'presets' }} onPress={() => setMode('presets')} style={styles.presetButton}><CalendarDays size={15} color="#6B6A77" /><Text style={styles.filterText}>{presetLabels[preset]}</Text><ChevronDown size={13} color="#777581" /></Pressable>
@@ -31,19 +32,19 @@ export function DateRangePicker({ range, preset, onChange }: { range: DateRange;
       <View style={styles.overlay}><Pressable accessibilityRole="button" accessibilityLabel="Đóng bộ lọc thời gian" style={StyleSheet.absoluteFill} onPress={() => setMode(null)} />
         <View role="dialog" accessibilityViewIsModal accessibilityLabel="Bộ lọc thời gian" style={styles.modal}>
           <View style={styles.modalHeading}><Text style={styles.modalTitle}>{mode === 'presets' ? 'Chọn thời gian' : 'Khoảng thời gian'}</Text><Pressable accessibilityRole="button" accessibilityLabel="Đóng" onPress={() => setMode(null)} style={styles.iconButton}><X size={19} color="#777581" /></Pressable></View>
-          {mode === 'presets' ? <View>{(['today', 'week', 'month', 'thisMonth', 'custom'] as Preset[]).map(item => <Pressable key={item} accessibilityRole="button" onPress={() => { if (item === 'custom') openCalendar(); else { onChange(dateRange(item), item); setMode(null); } }} style={[styles.presetOption, preset === item && styles.selectedOption]}><Text style={styles.optionText}>{presetLabels[item]}</Text>{preset === item && <Check size={16} color="#E92634" />}</Pressable>)}</View> : <>
+          {mode === 'presets' ? <View>{presets.map(item => <Pressable key={item} accessibilityRole="button" onPress={() => { if (item === 'custom') openCalendar(); else { onChange(dateRange(item), item); setMode(null); } }} style={[styles.presetOption, preset === item && styles.selectedOption]}><Text style={styles.optionText}>{presetLabels[item]}</Text>{preset === item && <Check size={16} color="#E92634" />}</Pressable>)}</View> : <>
             <View style={styles.dates}>{(['from', 'to'] as const).map(item => <Pressable key={item} accessibilityRole="button" onPress={() => setEdge(item)} style={[styles.dateBox, edge === item && styles.activeDate]}><Text style={styles.dateLabel}>{item === 'from' ? 'Từ ngày' : 'Đến ngày'}</Text><Text style={styles.dateValue}>{formatDate(draft[item])}</Text></Pressable>)}</View>
-            <View style={styles.monthHeading}><Pressable accessibilityRole="button" accessibilityLabel="Tháng trước" disabled={month <= '2000-01'} onPress={() => moveMonth(-1)} style={styles.iconButton}><ChevronLeft size={18} color="#6B6A77" /></Pressable><Text style={styles.monthText}>Tháng {monthIndex}, {year}</Text><Pressable accessibilityRole="button" accessibilityLabel="Tháng sau" disabled={month >= today.slice(0, 7)} onPress={() => moveMonth(1)} style={styles.iconButton}><ChevronRight size={18} color={month >= today.slice(0, 7) ? '#D8D5DD' : '#6B6A77'} /></Pressable></View>
+            <View style={styles.monthHeading}><Pressable accessibilityRole="button" accessibilityLabel="Tháng trước" disabled={month <= '2000-01'} onPress={() => moveMonth(-1)} style={styles.iconButton}><ChevronLeft size={18} color="#6B6A77" /></Pressable><Text style={styles.monthText}>Tháng {monthIndex}, {year}</Text><Pressable accessibilityRole="button" accessibilityLabel="Tháng sau" disabled={month >= limit.slice(0, 7)} onPress={() => moveMonth(1)} style={styles.iconButton}><ChevronRight size={18} color={month >= limit.slice(0, 7) ? '#D8D5DD' : '#6B6A77'} /></Pressable></View>
             <View style={styles.calendar}>{['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(day => <View key={day} style={styles.dayCell}><Text style={styles.weekday}>{day}</Text></View>)}
               {Array.from({ length: Math.ceil((offset + length) / 7) * 7 }, (_, i) => {
                 const day = i - offset + 1;
                 if (day < 1 || day > length) return <View key={i} style={styles.dayCell} />;
                 const date = `${month}-${String(day).padStart(2, '0')}`;
                 const selected = date === draft.from || date === draft.to;
-                return <Pressable key={i} accessibilityRole="button" accessibilityLabel={formatDate(date)} accessibilityState={{ selected, disabled: date > today }} disabled={date > today} onPress={() => choose(date)} style={[styles.dayCell, date >= draft.from && date <= draft.to && styles.between, selected && styles.selectedDay]}><Text style={[styles.dayText, date === today && { color: '#E92634', fontWeight: '700' }, date > today && { color: '#D3D0D8' }, selected && { color: '#FFFFFF', fontWeight: '700' }]}>{day}</Text></Pressable>;
+                return <Pressable key={i} accessibilityRole="button" accessibilityLabel={formatDate(date)} accessibilityState={{ selected, disabled: date > limit }} disabled={date > limit} onPress={() => choose(date)} style={[styles.dayCell, date >= draft.from && date <= draft.to && styles.between, selected && styles.selectedDay]}><Text style={[styles.dayText, date === today && { color: '#E92634', fontWeight: '700' }, date > limit && { color: '#D3D0D8' }, selected && { color: '#FFFFFF', fontWeight: '700' }]}>{day}</Text></Pressable>;
               })}
             </View>
-            <Text style={styles.help}>Chọn ngày bắt đầu và ngày kết thúc, tối đa 93 ngày.</Text>
+            <Text style={styles.help}>Chọn ngày bắt đầu và ngày kết thúc, tối đa {maxDays} ngày.</Text>
             {!!error && <Text role="alert" style={styles.error}>{error}</Text>}
             <View style={styles.modalFooter}><Pressable accessibilityRole="button" onPress={() => setMode(null)} style={styles.cancel}><Text style={styles.cancelText}>Hủy</Text></Pressable><Pressable accessibilityRole="button" onPress={apply} style={styles.apply}><Text style={styles.applyText}>Áp dụng</Text></Pressable></View>
           </>}
@@ -53,7 +54,7 @@ export function DateRangePicker({ range, preset, onChange }: { range: DateRange;
   </>;
 }
 const styles = StyleSheet.create({
-  filters: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, flexShrink: 1 },
+  filters: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, flexShrink: 1, maxWidth: '100%' },
   presetButton: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#EDEAF0', borderRadius: 10, paddingHorizontal: 13, minWidth: 138 },
   rangeButton: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#EDEAF0', borderRadius: 10, paddingHorizontal: 13 },
   filterText: { fontSize: 11, color: '#4B4A55', fontWeight: '500' },

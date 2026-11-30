@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { money, number } from '../features/dashboard';
 import { orderTime } from '../features/storeOrders';
 import { decodeProductResource, type ProductResource } from '../features/storeResources';
 import { useStoreResource } from '../features/useStoreResource';
-import { ResourceField, ResourceImage, ResourcePanel, StoreResourceLayout, resourceStyles as r } from '../components/stores/StoreResourceLayout';
+import { ResourceField, ResourceImage, ResourcePanel, ResourceLayout, StoreResourceLayout, resourceStyles as r } from '../components/stores/StoreResourceLayout';
 import { ui } from '../components/stores/StoreControls';
 
 const tabs = [{ key: 'info', label: 'Thông tin' }, { key: 'description', label: 'Mô tả' }, { key: 'variants', label: 'Phân loại & giá' }, { key: 'stock', label: 'Tồn kho' }] as const;
@@ -62,11 +62,14 @@ function ProductContent({ detail }: { detail: ProductResource }) {
   </View>;
 }
 export default function StoreProductDetailScreen() {
-  const params = useLocalSearchParams<{ storeId?: string; id?: string }>();
+  const params = useLocalSearchParams<{ storeId?: string; id?: string; source?: string }>();
+  const router = useRouter();
   const storeId = typeof params.storeId === 'string' ? params.storeId : '';
   const id = typeof params.id === 'string' ? params.id : '';
   const state = useStoreResource(storeId, id, 'products', decodeProductResource);
-  return <StoreResourceLayout title="Chi tiết sản phẩm" storeId={storeId} tab="products" storeName={state.data?.store.name} {...state}>{state.data && <ProductContent key={`${storeId}/${id}`} detail={state.data} />}</StoreResourceLayout>;
+  const openShop = () => { if (state.data) router.push({ pathname: '/stores', params: { storeId: state.data.store.id } }); };
+  if (params.source === 'products') return <ResourceLayout title="Chi tiết sản phẩm" subtitle={state.data?.store.name} onSubtitlePress={openShop} backLabel="Quay lại danh sách sản phẩm" onBack={() => router.canGoBack() ? router.back() : router.replace('/products')} {...state}>{state.data && <ProductContent key={`${storeId}/${id}`} detail={state.data} />}</ResourceLayout>;
+  return <StoreResourceLayout title="Chi tiết sản phẩm" storeId={storeId} tab="products" storeName={state.data?.store.name} onStorePress={openShop} {...state}>{state.data && <ProductContent key={`${storeId}/${id}`} detail={state.data} />}</StoreResourceLayout>;
 }
 const styles = StyleSheet.create({
   gallery: { gap: 10, minWidth: 0 }, thumbnails: { gap: 8 }, thumbnail: { borderWidth: 2, borderColor: 'transparent', borderRadius: 8 }, selectedThumbnail: { borderColor: '#E72B3C' },

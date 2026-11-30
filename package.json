@@ -4,7 +4,7 @@
   "private": true,
   "main": "index.ts",
   "scripts": {
-    "test": "node --experimental-strip-types tests/session.test.mjs && node --experimental-strip-types tests/dashboard.test.mjs && node --experimental-strip-types tests/stores.test.mjs && node --experimental-strip-types tests/store-resources.test.mjs && node --experimental-strip-types tests/users.test.mjs && node --experimental-strip-types tests/navigation.test.mjs",
+    "test": "node --experimental-strip-types tests/session.test.mjs && node --experimental-strip-types tests/dashboard.test.mjs && node --experimental-strip-types tests/stores.test.mjs && node --experimental-strip-types tests/store-resources.test.mjs && node --experimental-strip-types tests/users.test.mjs && node --experimental-strip-types tests/navigation.test.mjs && node --experimental-strip-types tests/products.test.mjs && node --experimental-strip-types tests/support.test.mjs && node --experimental-strip-types tests/vouchers.test.mjs && node --experimental-strip-types tests/finance.test.mjs && node --experimental-strip-types tests/finance-banking.test.mjs",
     "start": "expo start --port 8084",
     "web": "expo start --web --port 8084",
     "android": "expo start --android --port 8084",
@@ -14,6 +14,7 @@
     "build": "expo export --platform web"
   },
   "dependencies": {
+    "toqr": "0.1.1",
     "expo": "~58.0.22",
     "expo-constants": "~58.0.14",
     "expo-linking": "~58.0.15",

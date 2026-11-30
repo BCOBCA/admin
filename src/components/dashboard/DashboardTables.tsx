@@ -9,6 +9,7 @@ const orderStatuses: Record<string, { label: string; color: string; background: 
   CONFIRMED: { label: 'Đang xử lý', color: '#2765DA', background: '#EAF0FF' },
   READY: { label: 'Sẵn sàng giao', color: '#2765DA', background: '#EAF0FF' },
   SHIPPING: { label: 'Đang giao', color: '#B56B00', background: '#FFF0D8' },
+  DELIVERED: { label: 'Hoàn thành', color: '#288347', background: '#E5F6E9' },
   COMPLETED: { label: 'Hoàn thành', color: '#288347', background: '#E5F6E9' },
   CANCELLED: { label: 'Đã hủy', color: '#D62937', background: '#FFE9EC' },
   REFUNDED: { label: 'Đã hoàn tiền', color: '#D62937', background: '#FFE9EC' },

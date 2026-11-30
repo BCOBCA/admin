@@ -1,3 +1,1 @@
-export default function VouchersScreen() {
-  return null;
-}
+export { default } from '../src/screens/VouchersScreen';

@@ -1,0 +1,7 @@
+# Finance Configuration redesign — 30/11/2026
+
+- Configuration uses a constrained two-column layout at viewport >=1180 px, stacking on narrow screens. Operational policy/withdrawal limits and platform fee occupy the main column; COD bank setup is adjacent. Reporting date/export controls are hidden on Configuration.
+- `FinanceSettingsUI.tsx` supplies consistent section headings/icons, unit-suffixed inputs/focus state, status badges and save footers. `FinanceSettings.tsx` owns layout and persistent save feedback. `CarrierBankPanel` reuses the same styling. Other finance sections keep existing styling.
+- Existing API routes, payload keys, server validation, concurrency revisions and immutable bank snapshot behavior are retained. Independent section errors; only the saving button shows a spinner while other operations are disabled. RN Web Switch receives its supported white active thumb property to match the red palette.
+- Verified TypeScript, full ESLint, all existing admin test files and production web export. Chrome isolated local fixture checked policy, percentage conversion (7.5 → 0.075), bank save and >100% rejection; three correct save requests, no extra request for invalid input. 390 px layout has no horizontal overflow and all inputs fit. Desktop/mobile screenshots inspected.
+- Browser MCP screenshot capture stalled; independent Chrome headless CDP completed visual/interaction checks. All preview data stayed in a local fixture; no application data was changed. Backend/database migrations remain separate from this visual change.

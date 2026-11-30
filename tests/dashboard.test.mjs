@@ -8,6 +8,13 @@ test('date presets follow Vietnam time and cross month boundaries', () => {
   assert.deepEqual(dateRange('week', now), { from: '2026-11-20', to: '2026-11-26' });
   assert.deepEqual(dateRange('month', now), { from: '2026-10-28', to: '2026-11-26' });
   assert.deepEqual(dateRange('thisMonth', now), { from: '2026-11-01', to: '2026-11-26' });
+  assert.deepEqual(dateRange('quarter', now), { from: '2026-10-01', to: '2026-11-26' });
+  assert.deepEqual(dateRange('year', now), { from: '2026-01-01', to: '2026-11-26' });
+});
+test('finance permits a full leap year while dashboard retains its shorter range',()=>{
+  assert.equal(validateRange('2028-01-01','2028-12-31','2028-12-31',366),'');
+  assert.ok(validateRange('2028-01-01','2028-12-31','2028-12-31'));
+  assert.ok(validateRange('2027-12-31','2028-12-31','2028-12-31',366));
 });
 test('custom dates reject impossible dates, reversed ranges, future and overlong periods', () => {
   for (const [from, to] of [['2026-02-30','2026-03-01'], ['2026-11-25','2026-11-24'], ['2026-01-01','2026-11-26'], ['2026-11-27','2026-11-27']]) assert.ok(validateRange(from, to, '2026-11-26'));
@@ -16,6 +23,7 @@ test('custom dates reject impossible dates, reversed ranges, future and overlong
 test('formats Vietnamese dates/currency and handles empty chart scales', () => {
   assert.equal(formatDate('2026-11-26'), '26/11/2026');
   assert.ok(money(128450000).includes('128.450.000'));
+  assert.ok(money(.33).includes('0,33'));
   assert.equal(niceCeiling(0), 1); assert.equal(niceCeiling(128450000), 200000000);
   assert.equal(smoothLine([]), ''); assert.equal(smoothLine([{x:1,y:2}]), 'M 1 2');
   assert.ok(smoothLine([{x:0,y:2},{x:10,y:4}]).includes('C 5 2 5 4 10 4'));

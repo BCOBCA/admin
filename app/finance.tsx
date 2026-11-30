@@ -1,3 +1,1 @@
-export default function FinanceScreen() {
-  return null;
-}
+export { default } from '../src/screens/FinanceScreen';

@@ -11,4 +11,15 @@ test('root stack screen names remain unique across login, menu and detail routes
   assert(names.length > 0, 'Expected registered screens');
   assert.deepEqual(names.filter((name, index) => names.indexOf(name) !== index), [], 'Duplicate root screen registrations');
   assert(names.includes('users/[id]/orders/[orderId]'), 'Purchased order detail remains registered');
+  assert(names.includes('products/[id]'), 'Global product detail keeps product navigation active');
+});
+
+test('complaints replace orders and reviews in the menu while legacy routes stay protected', () => {
+  const menu = readFileSync(new URL('../src/navigation/items.ts', import.meta.url), 'utf8');
+  const layout = readFileSync(new URL('../app/_layout.tsx', import.meta.url), 'utf8');
+  assert.match(menu, /href: '\/complaints', label: 'Khiếu nại'/);
+  assert.doesNotMatch(menu, /href: '\/(orders|reviews)'/);
+  const protectedRoutes = layout.match(/<Stack\.Protected guard=\{!!user\}>([\s\S]*?)<\/Stack\.Protected>/)?.[1] ?? '';
+  assert.match(protectedRoutes, /name="orders"/);
+  assert.match(protectedRoutes, /name="reviews"/);
 });

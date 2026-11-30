@@ -1,0 +1,14 @@
+# Admin product dashboard
+
+- `/products`: supplied reference hierarchy with shared red theme, 5 summary cards, 4 tabs, search/filter controls, full-width paginated table and CSV export of current page.
+- `/products/[id]?storeId=...&source=products`: reuses StoreProductDetailScreen; full content page, product sidebar item stays active; back restores list. Existing shop product route preserved.
+- `GET /api/admin/products`: new authenticated admin endpoint via IAdminStoreService.ProductsAsync; no schema/dependency changes. Backend must be deployed with admin.
+- Scope: non-deleted products of StoreType=1 shops not soft-deleted. Hidden products included. Effective price is salePrice/basePrice; available stock includes active variants minus reservations.
+- Summary covers the whole scoped catalog, independent of list filters. Sales use order.CompletedAt within inclusive Vietnam date range (max 93 days), COMPLETED and not REFUNDED. Revenue sums matching OrderItem.TotalPrice; excludes shipping. Rating averages all published reviews, not only selected period.
+- Performance tab uses same filtered rows with period units/revenue and lifetime published rating.
+- Product tables have no action column/statistics icon. Each whole row is a single keyboard-accessible button opening product detail; shop text also follows this action. Columns shrink to available width, with no horizontal scrolling. Below 700px actual table width, stacked labeled rows retain every field. Long name/SKU truncate to two lines. Page vertical scrollbar is hidden, scrolling preserved.
+- Product detail header shop name is a red semibold button with a right arrow, opening `/stores?storeId=...` on shop overview. Enabled on both product detail routes via optional subtitle action in ResourceLayout/StoreResourceLayout. Table has no separate shop button.
+- Product moderation and product audit history have no existing workflow/data contract. These tabs explicitly explain unavailable data; no fabricated counts, records or mutation controls.
+- Tests: npm test, npm run typecheck, npm run lint, npm run build passed. Browser fixture checks: list, full-page detail, return, invalid price, performance, empty/reset and 320/768/1024/1440 viewport checks; no page errors. Screenshots/test script are local ignored `.expo/products-*` artifacts; API fixtures are only in the browser check.
+- Backend build/test blocked: installed .NET SDK 9.0.305 cannot target net10.0 (NETSDK1045). Added AdminProductsTests for query boundaries/timezone/roles; extended PostgreSQL AdminStoresTests for translated filtered query, stock, scope, sales and refunds. Run these with .NET 10 and isolated PostgreSQL before deployment.
+- API/product helpers validate responses and prices; CSV quotes fields and prefixes potential spreadsheet formula cells. Hook discards stale requests and hides stale rows/export while loading.

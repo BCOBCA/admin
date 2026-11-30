@@ -1,3 +1,1 @@
-export default function ProductsScreen() {
-  return null;
-}
+export { default } from '../src/screens/ProductsScreen';

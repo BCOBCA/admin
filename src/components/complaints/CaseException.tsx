@@ -1,16 +1,16 @@
 import { useRef, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
-import { financeQuery, readFinancePage } from '../../features/finance';
+import { caseQuery, readCasePage } from '../../features/complaints';
 import { type DateRange } from '../../features/dashboard';
-import { useFinance } from '../../features/useFinance';
+import { useCaseData } from '../../features/useCaseData';
 import { api } from '../../services/api';
 import { StoreDialog, StoreSelect } from '../stores/StoreControls';
-import { Action, RequestState, s } from './FinanceUI';
+import { Action, RequestState, s } from './CaseUI';
 
-export function FinanceException({range,onClose,onSaved}:{range:DateRange;onClose:()=>void;onSaved:()=>void}){
+export function CaseException({range,onClose,onSaved}:{range:DateRange;onClose:()=>void;onSaved:()=>void}){
   const [search,setSearch]=useState(''),[query,setQuery]=useState(''),[page,setPage]=useState(1),[orderId,setOrderId]=useState(''),[mode,setMode]=useState('RETURN_REFUND'),[reason,setReason]=useState(''),[evidence,setEvidence]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const key=useRef(''),lock=useRef(false);
-  const orders=useFinance(`/admin/marketplace-finance/records/PAYMENTS?${financeQuery(range,page,query)}`,readFinancePage,0);
+  const orders=useCaseData(`/admin/marketplace-finance/records/PAYMENTS?${caseQuery(range,page,query)}`,readCasePage,0);
   const save=async()=>{
     if(lock.current)return;setError('');
     try{

@@ -1,28 +1,26 @@
-import { Fragment, useState, type PropsWithChildren } from 'react';
-import { Link, useGlobalSearchParams, usePathname } from 'expo-router';
+import { useState, type PropsWithChildren } from 'react';
+import { Link, usePathname } from 'expo-router';
 import { ChevronDown, LogOut, Menu, UserRound, X } from 'lucide-react-native';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { navigationItems } from '../navigation/items';
 import { colors } from '../theme';
-import { financeTabs } from '../features/finance';
 import { useSession } from '../auth/SessionProvider';
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
-  const params=useGlobalSearchParams<{view?:string}>();
   return <View style={[styles.sidebar, onNavigate && styles.drawerSidebar]}>
     <Text style={styles.navHeading}>QUẢN LÝ HỆ THỐNG</Text>
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.navList}>
       {navigationItems.map(({ href, label, Icon }) => {
         const active = pathname === href || href !== '/' && pathname.startsWith(`${href}/`);
-        return <Fragment key={href}><Link href={href} asChild aria-current={active ? 'page' : undefined}>
+        return <Link key={href} href={href} asChild aria-current={active ? 'page' : undefined}>
           <Pressable accessibilityRole="link" accessibilityLabel={label} accessibilityState={{ selected: active }} onPress={onNavigate}
             style={StyleSheet.flatten([styles.navItem, onNavigate && styles.touchNavItem, active && styles.activeItem])}>
             <Icon size={17} strokeWidth={1.8} color={active ? colors.primary : colors.muted} aria-hidden />
             <Text style={[styles.navLabel, active && styles.activeLabel]}>{label}</Text>
           </Pressable>
-        </Link>{href==='/finance'&&active&&<View style={{paddingLeft:26,paddingBottom:8,gap:2}}>{financeTabs.map(tab=>{const selected=(params.view??'OVERVIEW')===tab.key||(params.view==='SETTLEMENTS'&&tab.key==='STORES');return <Link key={tab.key} href={{pathname:'/finance',params:{...params,view:tab.key,section:'',status:'ALL'}}} asChild><Pressable accessibilityRole="link" accessibilityLabel={tab.label} accessibilityState={{selected}} onPress={onNavigate} style={{paddingVertical:9,paddingHorizontal:10,borderRadius:6,backgroundColor:selected?colors.primarySoft:'transparent'}}><Text style={{fontSize:11,lineHeight:17,color:selected?colors.primary:colors.muted,fontWeight:selected?'600':'400'}}>{tab.label}</Text></Pressable></Link>;})}</View>}</Fragment>;
+        </Link>;
       })}
     </ScrollView>
     <Text style={styles.sidebarFooter}>BCOBCA Admin</Text>

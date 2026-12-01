@@ -58,7 +58,6 @@ export default function OverviewScreen() {
   const openTask = (key: string) => {
     if (key === 'stores') router.push({ pathname: '/stores', params: { dashboardStatus: 'pending' } });
     else if (key === 'support') router.push({ pathname: '/support', params: { status: 'OPEN' } });
-    else if (key === 'withdrawals' || key === 'refunds') router.push({ pathname: '/finance', params: { tab: key, status: 'PENDING' } });
   };
   return <ScrollView showsVerticalScrollIndicator={false} style={styles.page} contentContainerStyle={[styles.pageContent, width < 600 && styles.mobilePage]}>
     <View style={styles.pageHeading}><View style={styles.intro}><View style={styles.headingBar} /><View style={styles.headingCopy}><Text role="heading" aria-level={1} style={styles.heading}>Tổng quan hệ thống</Text><Text style={styles.subtitle}>Theo dõi tổng quan hoạt động, vận hành và các chỉ số quan trọng của toàn sàn.</Text></View></View>

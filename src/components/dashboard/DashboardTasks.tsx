@@ -1,4 +1,4 @@
-import { Box, ChevronRight, Flag, Headset, RotateCcw, Store, Wallet } from 'lucide-react-native';
+import { Box, ChevronRight, Flag, Headset, Store } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { number, type DashboardTask } from '../../features/dashboard';
 import { DashboardPanel } from './DashboardPanel';
@@ -6,8 +6,6 @@ import { DashboardPanel } from './DashboardPanel';
 const definitions = [
   { key: 'stores', label: 'Hồ sơ cửa hàng chờ duyệt', Icon: Store },
   { key: 'products', label: 'Sản phẩm chờ kiểm duyệt', Icon: Box },
-  { key: 'withdrawals', label: 'Yêu cầu rút tiền', Icon: Wallet },
-  { key: 'refunds', label: 'Yêu cầu hoàn tiền', Icon: RotateCcw },
   { key: 'reports', label: 'Báo cáo vi phạm', Icon: Flag },
   { key: 'support', label: 'Hỗ trợ chưa trả lời', Icon: Headset },
 ];

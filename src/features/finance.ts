@@ -1,12 +1,18 @@
-export type FinanceRecord = { id: string; type: string; code: string; orderId: string | null; storeId: string | null; storeName: string; amount: number; feeAmount: number; secondaryAmount: number; status: string; reference: string; reason: string; createdAt: string; direction?:string; paymentMethod?:string };
+export type FinanceRecord = { id: string; type: string; code: string; orderId: string | null; storeId: string | null; storeName: string; amount: number; feeAmount: number; secondaryAmount: number; status: string; reference: string; reason: string; createdAt: string; direction?:string; paymentMethod?:string; category?:string };
 export type FinancePage = { items: FinanceRecord[]; page: number; pageSize: number; totalItems: number };
 export type FinanceDay = { date: string; customerPaid: number; cashReceived: number; shopPaid: number; shippingPaid: number; refunded: number; cashOutgoing?:number; affiliatePaid?:number };
 export type FinanceOverview = { from: string; to: string; asOf: string; period: Record<string,number>; balances: Record<string,number>; daily: FinanceDay[]; recent: FinanceRecord[]; notices: string[] };
+export function hasFinanceActivity(days:FinanceDay[]):boolean {
+  return days.some(day=>day.customerPaid!==0||day.cashReceived!==0||(day.cashOutgoing??day.shopPaid)!==0);
+}
 export type FinanceSettings = { protectionDays: number; shopResponseHours: number; minimumWithdrawal: number; maximumWithdrawal: number; revision: string; sponsorStandardShipping: boolean };
 export type CaseDetail = { id: string; orderId: string; orderCode: string; mode: string; status: string; returnStage: string; amount: number; reason: string; evidence: string[]; createdAt: string; responseDueAt: string | null; shopResponse: string; returnCarrier: string; returnTrackingCode: string; returnReceivedAt: string | null; actualCashAmount?:number|null; roundingDifference?:number|null; transferStatus?:string; items: { orderItemId: string; productName: string; sku: string; quantity: number; amount: number }[]; history: { id: string; action: string; reason: string; createdAt: string; actorName?:string }[] };
-export const financeTabs = [{ key:'OVERVIEW',label:'Tổng quan' },{ key:'TRANSACTIONS',label:'Thu chi' },{ key:'SETTLEMENTS',label:'Quyết toán đơn hàng' },{ key:'CARRIER',label:'Đối soát vận chuyển' },{ key:'STORES',label:'Số dư cửa hàng' },{ key:'WITHDRAWALS',label:'Yêu cầu rút tiền' },{ key:'REFUNDS',label:'Hoàn tiền' },{ key:'CONFIGURATION',label:'Cấu hình' }] as const;
-export type FinanceTab = typeof financeTabs[number]['key'];
+export const financeTabs = [{key:'OVERVIEW',label:'Tổng quan tài chính'},{key:'TRANSACTIONS',label:'Giao dịch & dòng tiền'},{key:'CARRIER',label:'Đối soát vận chuyển'},{key:'STORES',label:'Thanh toán cửa hàng'},{key:'WITHDRAWALS',label:'Yêu cầu rút tiền'},{key:'REFUNDS',label:'Hoàn tiền đơn hàng'},{key:'PERFORMANCE',label:'Doanh thu & chi phí'},{key:'REPORTS',label:'Báo cáo tài chính'},{key:'CONFIGURATION',label:'Cài đặt tài chính'}] as const;
+export type FinanceTab = typeof financeTabs[number]['key']|'SETTLEMENTS';
 export const financeLabels: Record<string,string> = {
+  COD_RECEIVABLE:'COD phải thu GHN',CARRIER_PAYABLE:'Phí phải trả GHN',RECEIVABLE:'Phải thu',
+  ONLINE_CAPTURE:'Khách thanh toán online',COD_COLLECTION:'GHN thu hộ COD',PLATFORM_FEE:'Ghi nhận phí sàn',FEE_REVERSAL:'Điều chỉnh phí sàn',PLATFORM_VOUCHER_COST:'Chi phí voucher sàn',VOUCHER_COST_REVERSAL:'Hoàn nhập voucher sàn',PLATFORM_SHIPPING_COST:'Vận chuyển sàn chịu',AFFILIATE_COST:'Ghi nhận hoa hồng Affiliate',AFFILIATE_COST_REVERSAL:'Hoàn nhập hoa hồng',CASH:'Dòng tiền thực tế',INTERNAL:'Ghi nhận nội bộ',PAYMENT:'Khách thanh toán',ADJUSTMENT:'Điều chỉnh',REVENUE:'Doanh thu sàn',COST:'Chi phí sàn',SUMMARY:'Tổng hợp',AS_OF:'Đã tổng hợp',UNKNOWN:'Chưa rõ kết quả',PROCESSING:'Đang thanh toán',ACTIVE:'Đang xử lý',FAILED_OR_UNKNOWN:'Thất bại / chưa rõ',
+  NOT_SHIPPED:'Chưa phát sinh vận chuyển',
   CARRIER_FEE_PAYMENT:'Thanh toán phí GHN',SHIPMENT:'Vận đơn',delivered:'Giao hàng thành công',
   READY_TO_SETTLE:'Chờ cộng số dư',WAITING_PAYMENT:'Chờ xác nhận khách thanh toán',
   SETTLEMENT_PREVIEW:'Dự kiến quyết toán',NO_SETTLEMENT:'Không phát sinh quyết toán',
@@ -61,6 +67,41 @@ export function carrierPaymentLines(lines:{id:string;amount:string}[],amount:str
 
 export type ComplaintDetail={complaint:{id:string;orderId?:string;refundId?:string|null;subject:string;resolution:string};evidence:string[];history:{id:string;action:string;reason:string;createdAt:string;actorName?:string}[]};
 export function readComplaint(value:unknown):ComplaintDetail{const v=value as ComplaintDetail;if(!v||!v.complaint||typeof v.complaint.id!=='string'||typeof v.complaint.subject!=='string'||typeof v.complaint.resolution!=='string'||!Array.isArray(v.evidence)||!v.evidence.every(e=>typeof e==='string'&&/^https?:\/\//.test(e))||!Array.isArray(v.history)||!v.history.every(e=>e&&typeof e.reason==='string'&&date(e.createdAt)))throw invalid();return v;}
+
+export type FinancePerformance={revenueRecognized:number;revenueAdjustments:number;revenueNet:number;shopEarnings:number;voucherCost:number;shippingCost:number;affiliateCost:number;paymentFees:number|null;otherCost:number|null;totalRecordedCost:number;operatingResult:number;costRevenueRatio:number|null};
+export type FinanceAlert={key:string;label:string;amount:number;count:number;section:string;status:string;severity:string};
+export type FinanceInsightDay={date:string;revenue:number;cost:number;codOutstanding:number;online:number;cod:number};
+export type FinanceInsights={overview:FinanceOverview;performance:FinancePerformance;daily:FinanceInsightDay[];alerts:FinanceAlert[];limitations:string[]};
+export function readFinanceInsights(value:unknown):FinanceInsights{
+  const v=value as FinanceInsights;if(!v||!object(v.performance)||!['revenueRecognized','revenueAdjustments','revenueNet','shopEarnings','voucherCost','shippingCost','affiliateCost','totalRecordedCost','operatingResult'].every(k=>finite((v.performance as unknown as Record<string,unknown>)[k]))||![v.performance.paymentFees,v.performance.otherCost,v.performance.costRevenueRatio].every(n=>n===null||finite(n))||!Array.isArray(v.daily)||!v.daily.every(d=>d&&date(d.date)&&[d.revenue,d.cost,d.codOutstanding,d.online,d.cod].every(finite))||!Array.isArray(v.alerts)||!v.alerts.every(a=>a&&['key','label','section','status','severity'].every(k=>typeof(a as unknown as Record<string,unknown>)[k]==='string')&&finite(a.amount)&&Number.isInteger(a.count)&&a.count>=0)||!Array.isArray(v.limitations)||!v.limitations.every(l=>typeof l==='string'))throw invalid();
+  readFinanceOverview(v.overview);return v;
+}
+export type FinanceShop={storeId:string;storeName:string;logoUrl:string;asOf:string;sales:number;shopDiscount:number;platformFee:number;entitlement:number;pending:number;available:number;frozen:number;reserved:number;paid:number;debt:number};
+export type FinancePortfolio={items:FinanceShop[];page:number;pageSize:number;totalItems:number};
+export function readFinancePortfolio(value:unknown):FinancePortfolio{
+  const v=value as FinancePortfolio;if(!v||!Array.isArray(v.items)||!v.items.every(r=>r&&typeof r.storeId==='string'&&typeof r.storeName==='string'&&typeof r.logoUrl==='string'&&date(r.asOf)&&[r.sales,r.shopDiscount,r.platformFee,r.entitlement,r.pending,r.available,r.frozen,r.reserved,r.paid,r.debt].every(finite))||!Number.isSafeInteger(v.page)||v.page<1||!Number.isSafeInteger(v.pageSize)||v.pageSize<1||!Number.isSafeInteger(v.totalItems)||v.totalItems<v.items.length)throw invalid();return v;
+}
+export const financeReports=[
+  {key:'SUMMARY',label:'Tổng hợp tài chính',description:'Thanh toán, thu chi, doanh thu, chi phí và số dư cuối kỳ.'},
+  {key:'CASH',label:'Dòng tiền thực tế',description:'Tiền đã thực vào, ra tài khoản sàn; không gồm bút toán ví.'},
+  {key:'REVENUE',label:'Doanh thu sàn',description:'Phí sàn và điều chỉnh theo snapshot đơn hàng.'},
+  {key:'COSTS',label:'Chi phí sàn',description:'Voucher sàn, vận chuyển sàn chịu và hoa hồng Affiliate.'},
+  {key:'CARRIER_DEBTS',label:'Công nợ vận chuyển',description:'COD còn phải thu và phí GHN còn phải trả, không cấn trừ.'},
+  {key:'DEBTS',label:'Công nợ cửa hàng',description:'Khoản cần thu hồi từ cửa hàng tại cuối kỳ.'},
+  {key:'SHOP_PAYMENTS',label:'Thanh toán cửa hàng',description:'Các khoản đã thực chuyển cho shop.'},
+  {key:'REFUNDS',label:'Hoàn tiền đơn hàng',description:'Yêu cầu hoàn tiền và trạng thái xử lý.'},
+  {key:'VOUCHER_COST',label:'Chi phí voucher sàn',description:'Tài trợ và hoàn nhập voucher sàn, tách khỏi doanh thu phí.'},
+  {key:'OPERATIONS',label:'Kết quả hoạt động',description:'Kết quả tạm tính theo các khoản đã được ghi nhận.'},
+] as const;
+export function financeDestination(section:string):{tab:FinanceTab;section:string}{
+  if(['COD_SHIPMENTS','CARRIER_FEES','CHARGES','CLAIMS','CARRIER'].includes(section))return {tab:'CARRIER',section};
+  if(section==='SETTLEMENTS')return {tab:'STORES',section};
+  if(['STORES','DEBTS'].includes(section))return {tab:'STORES',section};
+  if(section==='ONLINE_PAYMENTS'||section==='COD_PAYMENTS')return {tab:'TRANSACTIONS',section};
+  if(section==='PAYMENTS')return {tab:'TRANSACTIONS',section:'PAYMENT_EVENTS'};
+  if(section==='WITHDRAWALS'||section==='REFUNDS')return {tab:section,section};
+  return {tab:'TRANSACTIONS',section:'EVENTS'};
+}
 
 export type CarrierBatchDetail={input:{reference:string;bankReference:string;note:string;cashReceived:number;chargeIds:string[]};status:string;codAmount:number;feeOffset:number;difference:number;lines:{shipmentId:string;trackingCode:string;orderCode:string;codAmount:number}[]};
 export function readCarrierBatch(value:unknown):CarrierBatchDetail{const v=value as CarrierBatchDetail;if(!v||!v.input||typeof v.input.reference!=='string'||!Array.isArray(v.input.chargeIds)||![v.input.cashReceived,v.codAmount,v.feeOffset,v.difference].every(finite)||!Array.isArray(v.lines)||!v.lines.every(l=>l&&typeof l.trackingCode==='string'&&finite(l.codAmount)))throw invalid();return v;}

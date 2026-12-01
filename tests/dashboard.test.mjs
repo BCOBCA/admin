@@ -16,6 +16,12 @@ test('finance permits a full leap year while dashboard retains its shorter range
   assert.ok(validateRange('2028-01-01','2028-12-31','2028-12-31'));
   assert.ok(validateRange('2027-12-31','2028-12-31','2028-12-31',366));
 });
+
+test('finance yesterday and current week use Vietnam calendar dates',()=>{
+  const now=new Date('2026-11-29T18:30:00Z');
+  assert.deepEqual(dateRange('yesterday',now),{from:'2026-11-29',to:'2026-11-29'});
+  assert.deepEqual(dateRange('thisWeek',now),{from:'2026-11-30',to:'2026-11-30'});
+});
 test('custom dates reject impossible dates, reversed ranges, future and overlong periods', () => {
   for (const [from, to] of [['2026-02-30','2026-03-01'], ['2026-11-25','2026-11-24'], ['2026-01-01','2026-11-26'], ['2026-11-27','2026-11-27']]) assert.ok(validateRange(from, to, '2026-11-26'));
   assert.equal(validateRange('2026-11-01', '2026-11-26', '2026-11-26'), '');
@@ -24,6 +30,9 @@ test('formats Vietnamese dates/currency and handles empty chart scales', () => {
   assert.equal(formatDate('2026-11-26'), '26/11/2026');
   assert.ok(money(128450000).includes('128.450.000'));
   assert.ok(money(.33).includes('0,33'));
+  assert.equal(money(-0), money(0));
+  assert.equal(money(-.001), money(0));
+  assert.ok(money(-1000).startsWith('-1.000'));
   assert.equal(niceCeiling(0), 1); assert.equal(niceCeiling(128450000), 200000000);
   assert.equal(smoothLine([]), ''); assert.equal(smoothLine([{x:1,y:2}]), 'M 1 2');
   assert.ok(smoothLine([{x:0,y:2},{x:10,y:4}]).includes('C 5 2 5 4 10 4'));

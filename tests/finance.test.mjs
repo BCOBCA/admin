@@ -1,7 +1,28 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { financeQuery, readFinanceOverview, readFinancePage, parseMoneyInput,carrierPaymentLines, readCashSummary } from '../src/features/finance.ts';
+import { financeQuery, readFinanceOverview, readFinancePage, parseMoneyInput,carrierPaymentLines, readCashSummary, hasFinanceActivity, financeDestination, financeReports, readFinancePortfolio } from '../src/features/finance.ts';
 import { readCarrierPeriod,readCodDetail,readFeePayment,qrMatrix,codQrSvg } from '../src/features/carrier-cod.ts';
+
+test('finance trend shows an empty state for zero days but retains payment-only and payout-only activity',()=>{
+  const day={date:'2026-12-01',customerPaid:0,cashReceived:0,shopPaid:0,shippingPaid:0,refunded:0};
+  assert.equal(hasFinanceActivity([]),false);
+  assert.equal(hasFinanceActivity([day]),false);
+  assert.equal(hasFinanceActivity([{...day,customerPaid:100000}]),true);
+  assert.equal(hasFinanceActivity([{...day,cashReceived:100000}]),true);
+  assert.equal(hasFinanceActivity([{...day,cashOutgoing:100000}]),true);
+  assert.equal(hasFinanceActivity([{...day,shopPaid:50000}]),true);
+});
+
+test('finance alerts open the matching work queue and portfolio keeps stock and flow fields separate',()=>{
+  assert.deepEqual(financeDestination('CARRIER_FEES'),{tab:'CARRIER',section:'CARRIER_FEES'});
+  assert.deepEqual(financeDestination('SETTLEMENTS'),{tab:'STORES',section:'SETTLEMENTS'});
+  assert.deepEqual(financeDestination('PAYMENTS'),{tab:'TRANSACTIONS',section:'PAYMENT_EVENTS'});
+  assert.equal(financeReports.length,10);
+  const shop={storeId:'shop',storeName:'Shop',logoUrl:'',asOf:'2026-12-01T05:00:00Z',sales:0,shopDiscount:0,platformFee:0,entitlement:0,pending:0,available:156000,frozen:0,reserved:50000,paid:0,debt:0};
+  assert.equal(readFinancePortfolio({items:[shop],page:1,pageSize:10,totalItems:1}).items[0].available,156000);
+  assert.throws(()=>readFinancePortfolio({items:[{...shop,available:NaN}],page:1,pageSize:10,totalItems:1}));
+  assert.throws(()=>readFinancePortfolio({items:[shop],page:1,pageSize:10,totalItems:0}));
+});
 
 test('COD period requires all opening, movement and closing figures independently',()=>{
   assert.throws(()=>readCarrierPeriod({openingCod:100}));

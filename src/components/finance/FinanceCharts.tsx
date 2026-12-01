@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Line, Rect, Text as SvgText } from 'react-native-svg';
 import { compact, money, niceCeiling } from '../../features/dashboard';
-import type { FinanceOverview } from '../../features/finance';
+import { hasFinanceActivity, type FinanceOverview } from '../../features/finance';
 import { colors } from '../../theme';
 import { Panel, s } from './FinanceUI';
 
@@ -11,7 +11,8 @@ export function FinanceTrend({data}:{data:FinanceOverview}){
   const [width,setWidth]=useState(600);const max=niceCeiling(Math.max(0,...daily.flatMap(d=>[d.customerPaid,d.cashReceived,(d.cashOutgoing??d.shopPaid)])));
   const left=42,right=width-16,top=18,bottom=173,step=(right-left)/Math.max(1,daily.length),bar=Math.min(15,step*.32),tick=Math.max(1,Math.ceil(daily.length/(width<400?4:7)));
   const point=daily[Math.min(selected??daily.length-1,daily.length-1)];
-  return <Panel title="Phát sinh thanh toán và chi trả trong kỳ"><View onLayout={e=>setWidth(Math.max(220,e.nativeEvent.layout.width))}>
+  if(!hasFinanceActivity(daily))return <Panel title="Xu hướng thanh toán và thu chi"><Text style={s.muted}>Chưa phát sinh thanh toán hoặc thu chi trong kỳ đã chọn.</Text></Panel>;
+  return <Panel title="Xu hướng thanh toán và thu chi"><View onLayout={e=>setWidth(Math.max(220,e.nativeEvent.layout.width))}>
     <Svg width="100%" height={205} viewBox={`0 0 ${width} 205`} aria-hidden>{[0,.25,.5,.75,1].map(f=><Line key={f} x1={left} x2={right} y1={bottom-f*(bottom-top)} y2={bottom-f*(bottom-top)} stroke="#F0EDF2"/>)}{[0,.5,1].map(f=><SvgText key={f} x={left-7} y={bottom-f*(bottom-top)+3} fontSize={9} fill="#88818E" textAnchor="end">{compact(max*f)}</SvgText>)}
       {daily.map((d,i)=>{const x=left+step*(i+.5);return <ViewlessBars key={d.date} x={x} bar={bar} bottom={bottom} top={top} max={max} paid={d.customerPaid} cash={d.cashReceived} outgoing={(d.cashOutgoing??d.shopPaid)}/>;})}
       {daily.map((d,i)=>i%tick===0||i===daily.length-1?<SvgText key={d.date} x={left+step*(i+.5)} y={195} fontSize={9} fill="#88818E" textAnchor="middle">{d.date.slice(8)}/{d.date.slice(5,7)}</SvgText>:null)}

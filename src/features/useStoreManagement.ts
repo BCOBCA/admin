@@ -13,8 +13,8 @@ export function useStoreManagement(deepLink?: string, autoSelect = true, pinnedS
   const [detailResult, setDetailResult] = useState<Result<StoreDetail>>(empty);
   const [selection, updateSelection] = useState<string | null>(null);
   const selected = pinnedStoreId ?? selection;
-  const [days, setDays] = useState(7);
-  const [ordersPeriod, setOrdersPeriod] = useState<{ range: DateRange; preset: Preset }>(() => ({ range: dateRange('week'), preset: 'week' }));
+  const [days, setDays] = useState(0);
+  const [ordersPeriod, setOrdersPeriod] = useState<{ range: DateRange; preset: Preset }>(() => ({ range: dateRange('thisMonth'), preset: 'thisMonth' }));
   const [sectionPages, setSectionPages] = useState(initialSectionPages);
   const setSelected = (id: string | null) => { updateSelection(id); setSectionPages(initialSectionPages); };
   const setSectionPage = (section: StoreSection, page: number) => setSectionPages(previous => ({ ...previous, [section]: page }));

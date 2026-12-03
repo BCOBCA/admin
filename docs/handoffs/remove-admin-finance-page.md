@@ -1,5 +1,7 @@
 # Admin Finance page removed
 
+Follow-up: the user requested a new read-only overview. See [finance overview v2](finance-overview-v2.md). The former financial management/write UI remains retired.
+
 2026-12-01. Supersedes the finance redesign and the cancelled overview simplification request.
 
 ## Removed

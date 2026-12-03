@@ -3,10 +3,10 @@ import { router } from 'expo-router';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { AlertCircle, ArrowDown, ArrowUp, Coins, Package, RefreshCw, ShoppingCart, Store, UsersRound, Wallet } from 'lucide-react-native';
 import { api } from '../services/api';
-import { dateRange, decodeDashboard, money, number, type Dashboard, type DateRange, type Metric, type Preset } from '../features/dashboard';
+import { dashboardDateRange, dashboardRequestRange, decodeDashboard, money, number, type Dashboard, type DateRange, type Metric, type Preset } from '../features/dashboard';
 import { DateRangePicker } from '../components/dashboard/DateRangePicker';
 import { RevenueChart, StatusChart } from '../components/dashboard/DashboardCharts';
-import { RecentOrders, TopProducts } from '../components/dashboard/DashboardTables';
+import { TopProducts } from '../components/dashboard/DashboardTables';
 import { DashboardTasks } from '../components/dashboard/DashboardTasks';
 
 const metricDefinitions = [
@@ -37,23 +37,26 @@ export default function OverviewScreen() {
   const available = width - (width >= 900 ? 216 : 0) - (width < 600 ? 28 : 40);
   const columns = available >= 900 ? 6 : available >= 600 ? 3 : 2;
   const desktop = available >= 960;
-  const [range, setRange] = useState<DateRange>(() => dateRange('week'));
-  const [preset, setPreset] = useState<Preset>('week');
+  const [range, setRange] = useState<DateRange>(() => dashboardDateRange('thisMonth'));
+  const [preset, setPreset] = useState<Preset>('thisMonth');
+  const requestRange = dashboardRequestRange(range);
+  const requestFrom = requestRange?.from, requestTo = requestRange?.to;
   const [data, setData] = useState<Dashboard | null>(null);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
   useEffect(() => {
+    if (!requestFrom || !requestTo) return;
     let active = true;
-    void api.get(`/admin/dashboard?from=${range.from}&to=${range.to}`).then(decodeDashboard).then(result => {
-      if (result.from !== range.from || result.to !== range.to) throw new Error('Khoảng thời gian trả về không khớp. Vui lòng thử lại.');
+    void api.get(`/admin/dashboard?from=${requestFrom}&to=${requestTo}`).then(decodeDashboard).then(result => {
+      if (result.from !== requestFrom || result.to !== requestTo) throw new Error('Khoảng thời gian trả về không khớp. Vui lòng thử lại.');
       if (active) setData(result);
     }).catch(reason => { if (active) setError(reason instanceof Error ? reason.message : 'Không thể tải tổng quan.'); }).finally(() => { if (active) setBusy(false); });
     return () => { active = false; };
-  }, [range.from, range.to, reload]);
+  }, [requestFrom, requestTo, reload]);
   const refresh = () => { setBusy(true); setError(''); setData(null); setReload(value => value + 1); };
-  const changeRange = (next: DateRange, nextPreset: Preset) => { setRange(next); setPreset(nextPreset); refresh(); };
-  const openOrders = (extra: Record<string, string> = {}) => router.push({ pathname: '/orders', params: { from: range.from, to: range.to, ...extra } });
+  const changeRange = (next: DateRange, nextPreset: Preset) => { setRange(nextPreset === 'thisMonth' ? dashboardDateRange('thisMonth') : next); setPreset(nextPreset); refresh(); };
+  const openOrders = (extra: Record<string, string> = {}) => router.push({ pathname: '/orders', params: { ...requestRange, ...extra } });
   const openProducts = (id?: string) => router.push({ pathname: '/products', params: id ? { productId: id } : {} });
   const openTask = (key: string) => {
     if (key === 'stores') router.push({ pathname: '/stores', params: { dashboardStatus: 'pending' } });
@@ -61,25 +64,24 @@ export default function OverviewScreen() {
   };
   return <ScrollView showsVerticalScrollIndicator={false} style={styles.page} contentContainerStyle={[styles.pageContent, width < 600 && styles.mobilePage]}>
     <View style={styles.pageHeading}><View style={styles.intro}><View style={styles.headingBar} /><View style={styles.headingCopy}><Text role="heading" aria-level={1} style={styles.heading}>Tổng quan hệ thống</Text><Text style={styles.subtitle}>Theo dõi tổng quan hoạt động, vận hành và các chỉ số quan trọng của toàn sàn.</Text></View></View>
-      <DateRangePicker range={range} preset={preset} onChange={changeRange} />
+      <DateRangePicker range={range} preset={preset} maxDate={dashboardDateRange('thisMonth').to} onChange={changeRange} />
     </View>
-    <View style={styles.metrics}>{metricDefinitions.map(definition => <MetricCard key={definition.key} definition={definition} metric={data?.[definition.key]} columns={columns} loading={busy} cardWidth={available * (1 - (columns - 1) * 0.012) / columns} />)}</View>
-    {error ? <View role="alert" style={styles.errorBox}><AlertCircle size={24} color="#D52B39" /><View style={styles.errorCopy}><Text style={styles.errorTitle}>Không thể tải tổng quan</Text><Text style={styles.errorText}>{error}</Text></View><Pressable accessibilityRole="button" onPress={refresh} style={styles.retry}><RefreshCw size={15} color="#D52B39" /><Text style={styles.retryText}>Thử lại</Text></Pressable></View>
+    <View style={styles.metrics}>{metricDefinitions.map(definition => <MetricCard key={definition.key} definition={definition} metric={data?.[definition.key]} columns={columns} loading={busy && !!requestRange} cardWidth={available * (1 - (columns - 1) * 0.012) / columns} />)}</View>
+    {!requestRange ? <View style={styles.loading}><Text style={styles.loadingText}>K? b?o c?o ch?a b?t ??u</Text></View> : error ? <View role="alert" style={styles.errorBox}><AlertCircle size={24} color="#D52B39" /><View style={styles.errorCopy}><Text style={styles.errorTitle}>Không thể tải tổng quan</Text><Text style={styles.errorText}>{error}</Text></View><Pressable accessibilityRole="button" onPress={refresh} style={styles.retry}><RefreshCw size={15} color="#D52B39" /><Text style={styles.retryText}>Thử lại</Text></Pressable></View>
       : busy ? <View style={styles.loading} accessibilityLiveRegion="polite"><ActivityIndicator color="#E82A38" /><Text style={styles.loadingText}>Đang cập nhật tổng quan hệ thống…</Text></View>
         : data && <View style={styles.mobilePanels}>
           <View style={desktop ? styles.panels : styles.mobilePanels}>
-            <View style={desktop ? styles.mainColumn : undefined}><RevenueChart key={`${range.from}-${range.to}`} daily={data.tradingDaily} style={desktop && styles.fillPanel} /></View>
+            <View style={desktop ? styles.chartColumn : undefined}><RevenueChart key={`${range.from}-${range.to}`} daily={data.tradingDaily} style={desktop && styles.fillPanel} /></View>
             <View style={desktop ? styles.sideColumn : undefined}><StatusChart statuses={data.statuses} onSelect={key => openOrders({ statusGroup: key })} style={desktop && styles.fillPanel} /></View>
-            <View style={desktop ? styles.sideColumn : undefined}><DashboardTasks tasks={data.tasks} onSelect={openTask} style={desktop && styles.fillPanel} /></View>
           </View>
           <View style={desktop ? styles.panels : styles.mobilePanels}>
-            <View style={desktop ? styles.mainColumn : undefined}><RecentOrders orders={data.recentOrders} onAll={() => openOrders()} onSelect={id => openOrders({ orderId: id })} style={desktop && styles.fillPanel} /></View>
+            <View style={desktop ? styles.mainColumn : undefined}><DashboardTasks tasks={data.tasks} onSelect={openTask} style={desktop && styles.fillPanel} /></View>
             <View style={desktop ? styles.storeColumn : undefined}><StatusChart title="Trạng thái cửa hàng" caption="Cửa hàng" statuses={data.storeStatuses} palette={{ active: '#53C77C', pending: '#FFAD1F', inactive: '#F21D2F' }} onSelect={key => router.push({ pathname: '/stores', params: { dashboardStatus: key } })} style={desktop && styles.fillPanel} /></View>
             <View style={desktop ? styles.productsColumn : undefined}><TopProducts products={data.topProducts.slice(0, 3)} onAll={() => openProducts()} onSelect={openProducts} style={desktop && styles.fillPanel} /></View>
           </View>
         </View>}
 
-    {!busy && !error && <View style={styles.bottomNote}><Text style={styles.bottomNoteText}>Thống kê theo giờ Việt Nam (GMT+7).</Text><Pressable accessibilityRole="button" accessibilityLabel="Làm mới tổng quan" onPress={refresh} style={styles.refresh}><RefreshCw size={12} color="#97919F" /><Text style={styles.bottomNoteText}>Làm mới dữ liệu</Text></Pressable></View>}
+    {!busy && !error && requestRange && <View style={styles.bottomNote}><Text style={styles.bottomNoteText}>Thống kê theo giờ Việt Nam (GMT+7).</Text><Pressable accessibilityRole="button" accessibilityLabel="Làm mới tổng quan" onPress={refresh} style={styles.refresh}><RefreshCw size={12} color="#97919F" /><Text style={styles.bottomNoteText}>Làm mới dữ liệu</Text></Pressable></View>}
   </ScrollView>;
 }
 const styles = StyleSheet.create({
@@ -106,6 +108,7 @@ const styles = StyleSheet.create({
   panels: { flexDirection: 'row', alignItems: 'stretch', gap: 12 },
   mobilePanels: { gap: 16 },
   mainColumn: { flex: 1.6, minWidth: 0 },
+  chartColumn: { flex: 2.6, minWidth: 0 },
   sideColumn: { flex: 1, minWidth: 0 },
   storeColumn: { flex: .9, minWidth: 0 },
   productsColumn: { flex: 1.1, minWidth: 0 },

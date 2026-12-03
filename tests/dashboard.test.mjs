@@ -1,6 +1,24 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dateRange, validateRange, formatDate, money, niceCeiling, smoothLine, decodeDashboard } from '../src/features/dashboard.ts';
+import { dateRange, dashboardDateRange, dashboardRequestRange, validateRange, formatDate, money, niceCeiling, smoothLine, decodeDashboard } from '../src/features/dashboard.ts';
+
+test('overview current month includes the full calendar period in Vietnam', () => {
+  assert.deepEqual(dashboardDateRange('thisMonth', new Date('2026-12-02T03:00:00Z')), { from: '2026-12-01', to: '2026-12-31' });
+  assert.deepEqual(dashboardDateRange('thisMonth', new Date('2026-11-30T18:00:00Z')), { from: '2026-12-01', to: '2026-12-31' });
+  assert.deepEqual(dashboardDateRange('thisMonth', new Date('2024-02-10T03:00:00Z')), { from: '2024-02-01', to: '2024-02-29' });
+  const now = new Date('2026-12-02T03:00:00Z');
+  for (const preset of ['today', 'week', 'month']) assert.deepEqual(dashboardDateRange(preset, now), dateRange(preset, now));
+});
+
+test('overview queries only elapsed days without changing the selected month', () => {
+  const now = new Date('2026-12-02T03:00:00Z');
+  const selected = dashboardDateRange('thisMonth', now);
+  assert.deepEqual(dashboardRequestRange(selected, now), { from: '2026-12-01', to: '2026-12-02' });
+  assert.equal(selected.to, '2026-12-31');
+  const past = { from: '2026-11-01', to: '2026-11-30' };
+  assert.deepEqual(dashboardRequestRange(past, now), past);
+  assert.equal(dashboardRequestRange({ from: '2026-12-10', to: '2026-12-20' }, now), null);
+});
 
 test('date presets follow Vietnam time and cross month boundaries', () => {
   const now = new Date('2026-11-25T18:30:00Z');

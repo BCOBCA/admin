@@ -1,5 +1,7 @@
 # Admin overview
 
+- 2026-12-02: default is now “Tháng này”; full calendar month is displayed, while API requests stop at today. See `admin-current-month.md` for the cross-admin audit and verification.
+
 - `/` now renders `src/screens/OverviewScreen.tsx`; components in `src/components/dashboard/`, data/date/format helpers in `src/features/dashboard.ts`. Matches supplied pale/red dashboard reference. Header now shows account menu/logout; sidebar and protected routes remain intact.
 - Six metrics, revenue area/line with order bars and tap/hover/keyboard tooltip controls, status doughnut/links, recent orders and ranked product thumbnails. No chart dependencies. Avoid SVG onPress/native responder props and rotation/origin shortcuts on web: use Pressable overlays and explicit SVG transform.
 - Presets (today/7/30/month) and calendar range selection request `/admin/dashboard?from=...&to=...` through the session-aware client. Loading, no-data, retry and malformed-response handling; stale requests cannot replace newer results. Tables scroll inside panels on narrow screens; mobile order is metrics, revenue, statuses, orders, products.

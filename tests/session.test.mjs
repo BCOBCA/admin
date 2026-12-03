@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AdminApi } from '../src/services/client.ts';
+import { AdminApi, ApiError } from '../src/services/client.ts';
 
 const reply = (data, status = 200) => new Response(JSON.stringify({ success: status < 400, data, message: 'Rejected' }), { status, headers: { 'Content-Type': 'application/json' } });
 const session = (token = 'old', roles = ['Admin'], expiresAt = new Date(Date.now() + 60000).toISOString()) => ({ accessToken: token, expiresAt, user: { id: 'admin-1', fullName: 'Admin', roles } });
@@ -135,4 +135,30 @@ test('failed restore stays anonymous and role removal during refresh expires the
   await anonymous.restore(); assert.equal(anonymous.getSnapshot().user, null); assert.ok(anonymous.getSnapshot().error);
   const api = new AdminApi('http://test/api', async url => reply(url.endsWith('/login') ? session('old', ['Admin'], new Date(Date.now() - 1000).toISOString()) : session('new', ['Buyer'])));
   await api.login('admin', 'password'); await assert.rejects(api.ensureFresh()); assert.equal(api.getSnapshot().user, null);
+});
+
+test('slow read-only report can finish after the normal 15-second deadline', async context => {
+  const started=deferred();let requestSignal;let finish;
+  const api=new AdminApi('http://test/api',async(url,init)=>{
+    if(url.endsWith('/login'))return reply(session());
+    requestSignal=init.signal;started.resolve();
+    return new Promise((resolve,reject)=>{finish=()=>resolve(reply({cashIncoming:100}));init.signal.addEventListener('abort',()=>reject(new DOMException('Aborted','AbortError')),{once:true});});
+  });
+  await api.login('admin','password');context.mock.timers.enable({apis:['setTimeout']});
+  const pending=api.request('/admin/marketplace-finance/insights','GET',undefined,undefined,{timeoutMs:60000});
+  const outcome=pending.catch(error=>error);await started.promise;
+  context.mock.timers.tick(16000);
+  assert.equal(requestSignal.aborted,false);finish();assert.deepEqual(await outcome,{cashIncoming:100});
+});
+
+test('timeout is reported separately from a failed network connection', async context => {
+  const started=deferred();
+  const api=new AdminApi('http://test/api',async(url,init)=>{
+    if(url.endsWith('/login'))return reply(session());started.resolve();
+    return new Promise((resolve,reject)=>init.signal.addEventListener('abort',()=>reject(new DOMException('Aborted','AbortError')),{once:true}));
+  });
+  await api.login('admin','password');context.mock.timers.enable({apis:['setTimeout']});
+  const pending=api.request('/admin/orders');
+  const rejected=assert.rejects(pending,error=>error instanceof ApiError&&error.status===408&&/thời gian|quá lâu/.test(error.message));
+  await started.promise;context.mock.timers.tick(15000);await rejected;
 });

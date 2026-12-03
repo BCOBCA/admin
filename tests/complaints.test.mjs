@@ -18,10 +18,10 @@ test('complaint and return evidence validation remains intact', () => {
   assert.equal(readCase(returned).returnStage,'RECEIVED');assert.throws(()=>readCase({...returned,items:[{productName:'Item',quantity:0,amount:100000}]}));
 });
 
-test('removed finance route has no menu entry and complaints use their own screen', () => {
-  assert.equal(existsSync(new URL('../app/finance.tsx',import.meta.url)),false);
+test('complaints stay independent of the new read-only finance overview', () => {
+  assert.match(readFileSync(new URL('../app/finance.tsx',import.meta.url),'utf8'),/screens\/FinanceOverviewScreen/);
   assert.equal(existsSync(new URL('../src/screens/FinanceScreen.tsx',import.meta.url)),false);
   assert.equal(existsSync(new URL('../src/services/finance-export.ts',import.meta.url)),false);
-  assert.doesNotMatch(readFileSync(new URL('../src/navigation/items.ts',import.meta.url),'utf8'),/href:\s*'\/finance'/);
+  assert.equal(existsSync(new URL('../src/components/finance/FinanceSettings.tsx',import.meta.url)),false);
   assert.match(readFileSync(new URL('../app/complaints.tsx',import.meta.url),'utf8'),/screens\/ComplaintsScreen/);
 });

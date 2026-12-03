@@ -21,6 +21,16 @@ export function dateRange(preset: Preset, now = new Date()): DateRange {
   if(preset==='year')return {from:`${to.slice(0,4)}-01-01`,to};
   return { from: preset === 'week' ? addDays(to, -6) : preset === 'month' ? addDays(to, -29) : preset === 'thisMonth' ? `${to.slice(0, 7)}-01` : to, to };
 }
+export function dashboardDateRange(preset: Preset, now = new Date()): DateRange {
+  const range = dateRange(preset, now);
+  if (preset !== 'thisMonth') return range;
+  const [year, month] = range.from.split('-').map(Number);
+  return { ...range, to: new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10) };
+}
+export function dashboardRequestRange(range: DateRange, now = new Date()): DateRange | null {
+  const today = vietnamToday(now);
+  return range.from > today ? null : { from: range.from, to: range.to > today ? today : range.to };
+}
 export function validateRange(from: string, to: string, today = vietnamToday(), maxDays = 93) {
   const valid = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
   if (!valid(from) || !valid(to)) return 'Ngày không hợp lệ. Vui lòng chọn lại.';

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { BarChart3, CircleAlert, Download, History, Package, RefreshCw, ShieldAlert, ShoppingCart, Star, Wallet } from 'lucide-react-native';
-import { dateRange, money, number, type Preset } from '../features/dashboard';
+import { BarChart3, CircleAlert, Download, History, Package, RefreshCw, ShieldAlert, ShoppingCart, Star } from 'lucide-react-native';
+import { dateRange, number, type Preset } from '../features/dashboard';
 import { initialProductFilters, priceError, productCsv, productQuery, type ProductFilters, type ProductRow } from '../features/products';
 import { useProducts } from '../features/useProducts';
 import { DateRangePicker } from '../components/dashboard/DateRangePicker';
@@ -17,8 +17,8 @@ type Tab = typeof tabs[number]['key'];
 export default function ProductsScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const [range, setRange] = useState(() => dateRange('month'));
-  const [preset, setPreset] = useState<Preset>('month');
+  const [range, setRange] = useState(() => dateRange('thisMonth'));
+  const [preset, setPreset] = useState<Preset>('thisMonth');
   const [draft, setDraft] = useState(initialProductFilters);
   const [filters, setFilters] = useState(initialProductFilters);
   const [filterError, setFilterError] = useState('');
@@ -48,13 +48,12 @@ export default function ProductsScreen() {
   const metrics = [
     { title: 'Tổng sản phẩm', value: summary ? number(summary.total) : '—', note: 'Sản phẩm của các shop trên sàn', Icon: Package, color: colors.primary, background: colors.primarySoft },
     { title: 'Đã bán (kỳ)', value: summary ? number(summary.sold) : '—', note: 'Đơn hoàn tất trong kỳ', Icon: ShoppingCart, color: '#C44B46', background: '#FFF1EF' },
-    { title: 'Doanh thu sản phẩm (kỳ)', value: summary ? money(summary.revenue) : '—', note: 'Loại trừ đơn đã hoàn tiền', Icon: Wallet, color: '#29935B', background: '#ECF8F0' },
     { title: 'Điểm đánh giá TB', value: summary?.rating != null ? `${number(summary.rating, 1)} / 5` : '—', note: 'Tất cả đánh giá đã hiển thị', Icon: Star, color: '#D39826', background: '#FFF7E6' },
     { title: 'Sản phẩm vi phạm', value: '—', note: 'Chưa có dữ liệu kiểm duyệt', Icon: ShieldAlert, color: colors.primary, background: colors.primarySoft },
   ];
   return <ScrollView style={s.page} showsVerticalScrollIndicator={false} contentContainerStyle={[s.content, width < 600 && { padding: 14 }]} keyboardShouldPersistTaps="handled">
     <View style={s.headingRow}><View style={s.intro}><View style={s.accent} /><View style={{ flex: 1 }}><Text role="heading" aria-level={1} style={s.heading}>Quản lý & Theo dõi sản phẩm</Text><Text style={s.subtitle}>Theo dõi, đánh giá hiệu quả và quản lý toàn bộ sản phẩm trên sàn.</Text></View></View><View style={s.controls}><DateRangePicker range={range} preset={preset} onChange={(next, nextPreset) => { setRange(next); setPreset(nextPreset); update({ page: 1 }); }} />{Platform.OS === 'web' && <Pressable accessibilityRole="button" disabled={state.busy || !data?.items.length} onPress={exportPage} style={[s.export, (state.busy || !data?.items.length) && { opacity: .45 }]}><Download size={15} color={colors.primary} /><Text style={s.exportText}>Xuất trang hiện tại</Text></Pressable>}</View></View>
-    <View style={s.metrics}>{metrics.map(metric => <View key={metric.title} style={[ui.panel, s.metric, { flexBasis: width < 480 ? '100%' : width >= 1250 ? '18%' : width >= 700 ? '30%' : '46%' }]}><View style={[s.metricIcon, { backgroundColor: metric.background }]}><metric.Icon size={22} color={metric.color} strokeWidth={1.7} /></View><View style={{ flex: 1, gap: 6 }}><Text style={s.metricTitle}>{metric.title}</Text><Text style={s.metricValue}>{metric.value}</Text><Text style={s.metricNote}>{metric.note}</Text></View></View>)}</View>
+    <View style={s.metrics}>{metrics.map(metric => <View key={metric.title} style={[ui.panel, s.metric, { flexBasis: width < 480 ? '100%' : width >= 1250 ? '23%' : '46%' }]}><View style={[s.metricIcon, { backgroundColor: metric.background }]}><metric.Icon size={22} color={metric.color} strokeWidth={1.7} /></View><View style={{ flex: 1, gap: 6 }}><Text style={s.metricTitle}>{metric.title}</Text><Text style={s.metricValue}>{metric.value}</Text><Text style={s.metricNote}>{metric.note}</Text></View></View>)}</View>
     <View style={[ui.panel, s.tabsPanel]}><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabs}>{tabs.map(item => <Pressable key={item.key} accessibilityRole="tab" accessibilityState={{ selected: tab === item.key }} onPress={() => setTab(item.key)} style={[s.tab, tab === item.key && s.activeTab]}><item.Icon size={16} color={tab === item.key ? colors.primary : '#877E91'} /><Text style={[s.tabText, tab === item.key && s.activeText]}>{item.label}</Text></Pressable>)}</ScrollView></View>
     {(tab === 'list' || tab === 'performance') ? <>
       <Filters value={draft} data={data} error={filterError} onChange={patch => setDraft(old => ({ ...old, ...patch }))} onApply={apply} onReset={reset} />

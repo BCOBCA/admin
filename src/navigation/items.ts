@@ -1,4 +1,4 @@
-import { Headphones, LayoutDashboard, Link2, MessageSquareWarning, Package, Store, TicketPercent, Users, Wallet } from 'lucide-react-native';
+import { Gift, Headphones, LayoutDashboard, Link2, MessageSquareWarning, Package, Store, TicketPercent, Trophy, Users, Wallet } from 'lucide-react-native';
 
 export const navigationItems = [
   { href: '/', label: 'Tổng quan', Icon: LayoutDashboard },
@@ -9,5 +9,7 @@ export const navigationItems = [
   { href: '/support', label: 'Hỗ trợ', Icon: Headphones },
   { href: '/vouchers', label: 'Voucher', Icon: TicketPercent },
   { href: '/finance', label: 'Tài chính', Icon: Wallet },
-  { href: '/affiliate', label: 'Affiliate', Icon: Link2 },
+  { href: '/referrals', label: 'Giới thiệu bạn bè', Icon: Trophy },
+  { href: '/affiliate', label: 'Affiliate sản phẩm', Icon: Link2 },
+  { href: '/affiliate-sponsorships', label: 'Tài trợ Affiliate', Icon: Gift },
 ] as const;

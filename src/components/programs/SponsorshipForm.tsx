@@ -1,0 +1,34 @@
+import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { Check } from 'lucide-react-native';
+import { StoreDialog, StoreSelect } from '../stores/StoreControls';
+import { ProgramButton, ProgramField, ProgramPager, ProgramState, p, useProgramResource } from './ProgramUi';
+import { readAffiliatePage, sponsorshipRequest, vietnamDateInput, type AffiliateTarget, type Sponsorship, type SponsorshipForm as FormData } from '../../features/affiliate-management';
+import { programMoney } from '../../features/referral-program';
+import { api } from '../../services/api';
+import { colors } from '../../theme';
+
+const readTargets = (value: unknown) => readAffiliatePage<AffiliateTarget>(value);
+export function SponsorshipForm({ initial,onClose,onSaved }: { initial: Sponsorship | null; onClose: () => void; onSaved: () => void }) {
+  const [form,setForm] = useState<FormData>(() => initial ? { name: initial.name,description: initial.description,status: ['SCHEDULED','EXHAUSTED','ENDED'].includes(initial.status) ? 'ACTIVE' : initial.status,scope: initial.scope,rate: String(initial.rate*100),budget: String(initial.budget),perOrderCap: initial.perOrderCap === null ? '' : String(initial.perOrderCap),priority: String(initial.priority),startsAt: vietnamDateInput(initial.startsAt),endsAt: vietnamDateInput(initial.endsAt),targetIds: [...initial.targetIds],expectedRevision: initial.revision } : { name: '',description: '',status: 'DRAFT',scope: 'ALL',rate: '',budget: '',perOrderCap: '',priority: '0',startsAt: vietnamDateInput(new Date().toISOString()),endsAt: '',targetIds: [],expectedRevision: 0 });
+  const [search,setSearch] = useState(''),[page,setPage] = useState(1),[error,setError] = useState(''),[busy,setBusy] = useState(false),[confirm,setConfirm] = useState(false),[revision,setRevision] = useState(0);
+  const targets = useProgramResource(form.scope === 'ALL' ? null : `/admin/affiliate/targets?scope=${form.scope}&search=${encodeURIComponent(search)}&page=${page}&pageSize=20`,readTargets,revision);
+  const field = (key: keyof FormData) => (value: string) => setForm(old => ({ ...old,[key]: value }));
+  const prepare = () => { try { sponsorshipRequest(form); setError(''); setConfirm(true); } catch (failure) { setError(failure instanceof Error ? failure.message : 'Kiểm tra lại cấu hình.'); } };
+  const save = async () => {
+    setBusy(true); setError('');
+    try { await api.request(initial ? `/admin/affiliate/sponsorships/${initial.id}` : '/admin/affiliate/sponsorships',initial ? 'PUT' : 'POST',sponsorshipRequest(form)); onSaved(); }
+    catch (failure) { setError(failure instanceof Error ? failure.message : 'Không lưu được chương trình tài trợ.'); setConfirm(false); }
+    finally { setBusy(false); }
+  };
+  return <StoreDialog visible title={initial ? 'Cấu hình chương trình tài trợ' : 'Tạo chương trình tài trợ Affiliate'} onClose={() => { if (!busy) onClose(); }} maxWidth={800}><View style={{ gap: 18 }}>
+    {confirm ? <><Text style={p.heading}>Xác nhận {form.status === 'ACTIVE' ? 'kích hoạt chương trình' : 'lưu cấu hình'}</Text><Text style={p.muted}>{form.name} · Sàn tài trợ {form.rate}% · Ngân sách {programMoney(Number(form.budget))}</Text><Text style={p.muted}>Phần tài trợ do sàn chịu, tách khỏi chi phí shop. Các cam kết hợp lệ trên đơn hàng đã phát sinh vẫn được giữ nguyên sau khi tạm dừng hoặc hết hạn.</Text><View style={p.row}><ProgramButton secondary title="Quay lại cấu hình" disabled={busy} onPress={() => setConfirm(false)} /><ProgramButton title={busy ? 'Đang lưu…' : 'Xác nhận'} disabled={busy} onPress={() => void save()} /></View></> : <>
+      <ProgramField label="Tên chương trình" value={form.name} onChange={field('name')} /><ProgramField multiline label="Mô tả và điều kiện áp dụng" value={form.description} onChange={field('description')} />
+      <View style={p.row}><ProgramField numeric label="Tỷ lệ sàn tài trợ (%)" hint="Tối đa 10%, không tự thay đổi hoa hồng shop." value={form.rate} onChange={field('rate')} /><ProgramField numeric label="Tổng ngân sách (đ)" value={form.budget} onChange={field('budget')} /><ProgramField numeric label="Tối đa mỗi đơn (đ, tùy chọn)" value={form.perOrderCap} onChange={field('perOrderCap')} /></View>
+      <View style={p.row}><ProgramField label="Bắt đầu (YYYY-MM-DD HH:mm)" hint="Giờ Việt Nam" value={form.startsAt} onChange={field('startsAt')} /><ProgramField label="Kết thúc (YYYY-MM-DD HH:mm)" hint="Giờ Việt Nam" value={form.endsAt} onChange={field('endsAt')} /><ProgramField numeric label="Độ ưu tiên" hint="Dùng khi nhiều chương trình có cùng mức tài trợ." value={form.priority} onChange={field('priority')} /></View>
+      <View style={p.row}><StoreSelect label="Trạng thái" value={form.status} options={[{ key: 'DRAFT',label: 'Bản nháp' },{ key: 'ACTIVE',label: 'Kích hoạt theo lịch' },{ key: 'PAUSED',label: 'Tạm dừng' }]} onChange={field('status')} /><StoreSelect label="Phạm vi" value={form.scope} options={[{ key: 'ALL',label: 'Tất cả sản phẩm hợp lệ' },{ key: 'CATEGORY',label: 'Theo danh mục' },{ key: 'STORE',label: 'Theo cửa hàng' },{ key: 'PRODUCT',label: 'Theo sản phẩm' }]} onChange={scope => { setForm(old => ({ ...old,scope,targetIds: [] })); setPage(1); setSearch(''); }} /></View>
+      {form.scope !== 'ALL' && <View style={[p.panel,{ padding: 12 }]}><ProgramField label="Tìm đối tượng áp dụng" value={search} onChange={value => { setSearch(value); setPage(1); }} /><Text style={p.muted}>Đã chọn {form.targetIds.length} đối tượng</Text><ProgramState loading={targets.loading} error={targets.error} empty={!targets.loading && !targets.error && !targets.data?.items.length ? 'Không có kết quả phù hợp.' : undefined} retry={() => setRevision(v => v+1)} />{targets.data?.items.map(target => <Pressable key={target.id} accessibilityRole="checkbox" accessibilityLabel={target.name} accessibilityState={{ checked: form.targetIds.includes(target.id) }} onPress={() => setForm(old => ({ ...old,targetIds: old.targetIds.includes(target.id) ? old.targetIds.filter(id => id !== target.id) : [...old.targetIds,target.id] }))} style={[p.row,{ minHeight: 44 }]}><View style={{ width: 22,height: 22,borderWidth: 1,borderColor: colors.border,borderRadius: 4,alignItems: 'center',justifyContent: 'center' }}>{form.targetIds.includes(target.id) && <Check size={16} color={colors.primary} />}</View><Text style={[p.label,{ flex: 1 }]}>{target.name}</Text></Pressable>)}<ProgramPager page={page} totalPages={targets.data?.totalPages ?? 0} onChange={setPage} />{!!form.targetIds.length && <ProgramButton secondary title="Bỏ chọn tất cả" onPress={() => setForm(old => ({ ...old,targetIds: [] }))} />}</View>}
+      {!!error && <Text role="alert" style={p.error}>{error}</Text>}<ProgramButton title="Kiểm tra và lưu chương trình" onPress={prepare} />
+    </>}
+  </View></StoreDialog>;
+}

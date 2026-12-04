@@ -6,6 +6,7 @@ import { DateRangePicker } from '../components/dashboard/DateRangePicker';
 import { StoreDialog } from '../components/stores/StoreControls';
 import { FinanceCard, MiniMetric, PaymentMetric, ValueRow, green, red, v } from '../components/finance-overview/FinanceOverviewUI';
 import { FinanceCashChart } from '../components/finance-overview/FinanceCashChart';
+import { ReferralRewardFinancePanel } from '../components/finance-overview/ReferralRewardFinancePanel';
 import { FinanceRecordDialog, type FinanceSelection } from '../components/finance-overview/FinanceRecordDialog';
 import { dateRange, formatDate, money, validateRange, type DateRange, type Preset } from '../features/dashboard';
 import { availableFinanceRange, financeDateRange, financeOverviewQuery, previousFinancePeriod, readFinanceOverviewData, uniqueFinanceIssues } from '../features/finance-overview';
@@ -85,6 +86,7 @@ export default function FinanceOverviewScreen(){
             {b.shopDisputed>0&&<Pressable accessibilityRole="button" onPress={()=>setHelp('Khoản giữ do tranh chấp đã nằm trong các nhóm số dư liên quan, không cộng thêm thành nghĩa vụ mới.')}><Text style={v.muted}>Tiền đang giữ do tranh chấp: {money(b.shopDisputed)}</Text></Pressable>}
           </FinanceCard></View>
         </View>
+        {available&&<ReferralRewardFinancePanel key={`${available.from}/${available.to}`} range={available} revision={revision} onHelp={setHelp}/>}
       </>:null}
     </View>
     {!!help&&<StoreDialog visible title="Thông tin chỉ số" onClose={()=>setHelp('')}><Text style={{fontSize:14,lineHeight:23,color:colors.text}}>{help}</Text></StoreDialog>}

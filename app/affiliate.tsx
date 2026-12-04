@@ -1,3 +1,1 @@
-export default function AffiliateScreen() {
-  return null;
-}
+export { default } from '../src/screens/AffiliateManagementScreen';

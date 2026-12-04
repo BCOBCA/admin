@@ -1,0 +1,14 @@
+import { Text, View } from 'react-native';
+import { ProgramPanel, p } from './ProgramUi';
+import { programMoney, type ReferralPeriodType, type ReferralStats } from '../../features/referral-program';
+
+export function ReferralProgramOverview({ stats,periodType }: { stats: ReferralStats; periodType: ReferralPeriodType }) {
+  const counts = [['totalReferrals','Tổng lượt giới thiệu toàn hệ thống'],['qualifiedReferrals','Lượt hợp lệ trong kỳ'],['pendingReferrals','Đang chờ trên toàn hệ thống'],['uniqueReferrers','Người giới thiệu toàn hệ thống']];
+  const amounts = [['issuedValue','Voucher đã trao'],['usedValue','Voucher đã sử dụng'],['unusedValue','Voucher chưa sử dụng'],['revokedValue','Voucher bị thu hồi'],['expiredValue','Voucher đã hết hạn']];
+  return <>
+    <View style={p.row}>{counts.map(([key,label]) => { const value = stats[key]; return <View key={key} style={[p.panel,{ flex: 1,minWidth: 160 }]}><Text style={p.muted}>{label}</Text><Text style={p.heading}>{typeof value === 'number' ? value.toLocaleString('vi-VN') : '—'}</Text></View>; })}</View>
+    {!!stats.rankCounts?.length && <ProgramPanel title="Số người đạt từng hạng trong năm"><View style={p.row}>{stats.rankCounts.map(rank => <View key={rank.rank} style={{ flex: 1,minWidth: 120,gap: 6 }}><Text style={p.muted}>{rank.name}</Text><Text style={p.heading}>{rank.count.toLocaleString('vi-VN')}</Text></View>)}</View><Text style={p.muted}>Hạng dựa trên tổng lượt hợp lệ trong năm, không phụ thuộc vị trí Top tháng. Mỗi hạng tối đa một người, xét từ cao xuống và phải đủ ngưỡng; hạng không đủ điều kiện để trống.</Text></ProgramPanel>}
+    <ProgramPanel title={periodType === 'ANNUAL_RANK' ? 'Dự toán thưởng hạng năm' : 'Ngân sách thưởng Top tháng'}><Text style={p.heading}>{typeof stats[periodType === 'ANNUAL_RANK' ? 'rankBudget' : 'topBudget'] === 'number' ? programMoney(stats[periodType === 'ANNUAL_RANK' ? 'rankBudget' : 'topBudget'] as number) : '—'}</Text><Text style={p.muted}>{periodType === 'ANNUAL_RANK' ? 'Dự toán theo số người đang đạt từng hạng và bộ voucher đã cấu hình. Mỗi hạng một người đủ điều kiện, tối đa 5 bộ quà. Dự toán thay đổi theo thứ tự năm hiện tại.' : 'Tổng giá trị tối đa theo các nhóm Top 1–50 đã cấu hình; chỉ người đủ điều kiện cuối tháng được trao đúng một voucher.'}</Text><Text style={p.label}>Phần thưởng dự kiến: {typeof stats.expectedVoucherValue === 'number' ? programMoney(stats.expectedVoucherValue) : '—'}</Text></ProgramPanel>
+    <ProgramPanel title="Theo dõi voucher thưởng"><View style={p.row}>{amounts.map(([key,label]) => { const value = stats[key]; return <View key={key} style={{ flex: 1,minWidth: 150,gap: 6 }}><Text style={p.muted}>{label}</Text><Text style={p.label}>{typeof value === 'number' ? programMoney(value) : '—'}</Text></View>; })}</View><Text style={p.muted}>Giá trị voucher vừa phát hành không phải dòng tiền thực chi. Phần giảm giá do sàn tài trợ được ghi nhận khi voucher được sử dụng.</Text></ProgramPanel>
+  </>;
+}

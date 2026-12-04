@@ -9,5 +9,5 @@ export function useFinanceOverview<T>(path:string|null,decode:(value:unknown)=>T
     api.request(path,'GET',undefined,undefined,{timeoutMs:60000}).then(decode).then(data=>{if(active)setResult({key,data});}).catch(e=>{if(active)setResult({key,error:e instanceof Error?e.message:'Không tải được dữ liệu tài chính.'});});
     return()=>{active=false;};
   },[path,key,decode]);
-  return {data:result?.key===key?result.data:undefined,error:result?.key===key?result.error:undefined,loading:!!path&&result?.key!==key};
+  return {data:result?.key===key?result.data:undefined,previousData:result?.data,error:result?.key===key?result.error:undefined,loading:!!path&&result?.key!==key};
 }

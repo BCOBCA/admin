@@ -78,7 +78,7 @@ export default function ReferralProgramsScreen() {
     <ProgramState loading={detail.loading} error={detail.error} retry={refresh} />
     {period && <><ProgramPanel><View style={[p.row,{ justifyContent: 'space-between' }]}>
       <View style={{ gap: 5 }}><Text style={p.heading}>{referralPeriodTitle(period)}</Text><Text style={p.muted}>{programStatus[period.status] ?? period.status} · Ngân sách {programMoney(period.budget)}</Text>
-        <Text style={p.muted}>{kind === 'MONTHLY_TOP' ? `Top tháng tối đa 50 vị trí · ${period.parentAnnualId ? `Đơn hợp lệ từ ${programMoney(period.minOrderAmount)} (kế thừa kỳ năm)` : 'Điều kiện đơn kế thừa chương trình hạng năm khi công bố'}` : `Đơn hợp lệ từ ${programMoney(period.minOrderAmount)}`}</Text>
+        <Text style={p.muted}>{kind === 'MONTHLY_TOP' ? 'Top tháng tối đa 50 vị trí · ' : ''}Không yêu cầu giá trị đơn tối thiểu · Giao thành công và hết 7 ngày bảo vệ, đáp ứng các điều kiện hợp lệ.</Text>
         {kind === 'ANNUAL_RANK' && <Text style={p.muted}>Tích lũy lượt trong năm {period.month}; đặt lại từ 01/01 năm sau. Chỉ trao thưởng hạng khi tổng kết cuối năm.</Text>}
       </View>
       <View style={p.row}>{period.status === 'DRAFT' && kind !== 'LEGACY_MONTHLY' && <ProgramButton title="Công bố chương trình" onPress={() => publish(period)} />}

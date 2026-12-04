@@ -8,12 +8,17 @@ import { colors } from '../../theme';
 import { StoreSelect } from '../stores/StoreControls';
 import { SupportImageViewer } from '../support/SupportImageViewer';
 import { Action, Badge, Panel, RequestState, s, time } from './CaseUI';
+import { ShippingConclusionFields,ShippingConclusionPanel } from './ShippingConclusionPanel';
+import { emptyShippingConclusion,shippingConclusionBody,readShippingConclusion,shippingConclusionChoices } from '../../features/shipping-conclusion';
 
 export function CaseDetail({record,section,revision,onBack,onSaved}:{record:CaseRecord;section:'COMPLAINTS'|'REFUNDS';revision:number;onBack:()=>void;onSaved:()=>void}){
   const [action,setAction]=useState(''),[reason,setReason]=useState(''),[restock,setRestock]=useState(false),[error,setError]=useState(''),[saving,setSaving]=useState(false),[image,setImage]=useState<string|null>(null);
   const lock=useRef(false);
+  const [shippingDraft,setShippingDraft]=useState(emptyShippingConclusion);
   const state=useCaseData(section==='REFUNDS'?`/admin/marketplace-finance/returns/${record.id}`:null,readCase,revision);
   const complaint=useCaseData(section==='COMPLAINTS'?`/admin/marketplace-finance/complaints/${record.id}`:null,readComplaint,revision);
+  const shipping=useCaseData(`/admin/marketplace-finance/shipping-conclusions/${section==='COMPLAINTS'?'COMPLAINT':'REFUND'}/${record.id}`,readShippingConclusion,revision);
+  const shippingFinal=shipping.data&&!['UNDETERMINED','CARRIER_INCIDENT'].includes(shipping.data.cause);
   const c=state.data;
   const options=section==='COMPLAINTS'&&!['RESOLVED','REJECTED'].includes(record.status)?[
     {key:'AWAITING_EVIDENCE',label:'Yêu cầu bổ sung minh chứng'},{key:'REFUND_ONLY',label:'Chấp nhận hoàn tiền'},
@@ -24,18 +29,22 @@ export function CaseDetail({record,section,revision,onBack,onSaved}:{record:Case
     ...(c.returnReceivedAt?[{key:'APPROVE_FINANCIAL',label:'Duyệt hoàn tiền sau khi đã nhận hàng'}]:[]),
   ]:[];
   const selected=action||options[0]?.key||'';
+  const inlineShipping=options.length>0&&(section==='COMPLAINTS'&&['REFUND_ONLY','RETURN_REFUND','NO_REFUND'].includes(selected)||section==='REFUNDS'&&['ACCEPT_RETURN','REFUND_ONLY'].includes(selected));
   const submit=async()=>{
     if(lock.current)return;setError('');
     try{
       if(reason.trim().length<5)throw new Error('Nhập lý do hoặc kết quả xử lý, ít nhất 5 ký tự.');
       lock.current=true;setSaving(true);
+      if(inlineShipping&&(shipping.loading||shipping.error))throw new Error('Cần tải được kết luận phí hiện tại trước khi xác nhận.');
+      const shippingConclusion=inlineShipping&&!shippingFinal?shippingConclusionBody(shippingDraft,record.id):null;
       if(section==='COMPLAINTS')await api.request(`/admin/marketplace-finance/complaints/${record.id}/decision`,'PUT',{
         status:['REFUND_ONLY','RETURN_REFUND','NO_REFUND'].includes(selected)?'RESOLVED':selected,reason:reason.trim(),
         outcome:['REFUND_ONLY','RETURN_REFUND','NO_REFUND'].includes(selected)?selected:null,
         refund:!complaint.data?.complaint.refundId&&['REFUND_ONLY','RETURN_REFUND'].includes(selected)?{reason:reason.trim(),mode:selected,items:[],evidence:complaint.data?.evidence??[]}:null,
+        shippingConclusion,
       });
       else if(selected==='APPROVE_FINANCIAL')await api.request(`/admin/refunds/${record.id}/status`,'PUT',{status:'APPROVED',providerRefundCode:'',restockReturnedItems:restock&&!!c?.returnReceivedAt,reason:reason.trim()});
-      else await api.request(`/admin/marketplace-finance/returns/${record.id}/decision`,'PUT',{decision:selected,reason:reason.trim(),evidence:[]});
+      else await api.request(`/admin/marketplace-finance/returns/${record.id}/decision`,'PUT',{decision:selected,reason:reason.trim(),evidence:[],shippingConclusion});
       onSaved();onBack();
     }catch(e){setError(e instanceof Error?e.message:'Chưa lưu được kết quả xử lý.');}finally{lock.current=false;setSaving(false);}
   };
@@ -50,9 +59,11 @@ export function CaseDetail({record,section,revision,onBack,onSaved}:{record:Case
     {complaint.data&&<><Panel title="Nội dung khiếu nại"><Text selectable style={s.body}>{complaint.data.complaint.subject}</Text><Text style={s.body}>{complaint.data.complaint.resolution}</Text><View style={s.row}>{complaint.data.evidence.map((url,i)=><Action key={url} title={`Xem minh chứng ${i+1}`} onPress={()=>setImage(url)}/>)}</View></Panel><Panel title="Lịch sử khiếu nại">{complaint.data.history.map(e=><View key={e.id} style={{gap:4}}><Text style={s.small}>{time(e.createdAt)} · {e.actorName||'Hệ thống'} · {caseLabels[e.action]??e.action}</Text><Text selectable style={s.body}>{e.reason}</Text></View>)}</Panel></>}
 
     {!!options.length&&<Panel title="Kết quả xử lý"><StoreSelect label="Phương án" value={selected} options={options} onChange={setAction}/><TextInput accessibilityLabel="Lý do xử lý khiếu nại" value={reason} onChangeText={setReason} multiline editable={!saving} maxLength={2000} placeholder="Nêu kết quả kiểm tra, trách nhiệm và căn cứ…" style={[s.input,{minHeight:90,textAlignVertical:'top'}]}/>
+      {inlineShipping&&<><RequestState loading={shipping.loading} error={shipping.error} onRetry={onSaved}/>{shippingFinal?<Text style={s.body}>Giữ kết luận phí đã xác nhận: {shippingConclusionChoices.find(c=>c.key===shipping.data?.cause)?.label??shipping.data?.cause}</Text>:!shipping.loading&&!shipping.error&&<ShippingConclusionFields value={shippingDraft} onChange={setShippingDraft} disabled={saving}/>}</>}
       {selected==='APPROVE_FINANCIAL'&&!!c?.returnReceivedAt&&<Pressable accessibilityRole="checkbox" accessibilityState={{checked:restock}} onPress={()=>setRestock(v=>!v)}><Text style={s.body}>{restock?'☑':'☐'} Nhập lại kho cho hàng đã nhận trả</Text></Pressable>}
       <Action title={saving?'Đang lưu…':'Xác nhận kết quả'} primary disabled={saving} onPress={()=>void submit()}/>
     </Panel>}
+    {!inlineShipping&&(section==='COMPLAINTS'&&record.status==='RESOLVED'||section==='REFUNDS'&&c&&(c.status==='APPROVED'||c.status==='COMPLETED'||['WAITING_RETURN','IN_TRANSIT','INSPECTING'].includes(c.returnStage)))&&<ShippingConclusionPanel caseType={section==='COMPLAINTS'?'COMPLAINT':'REFUND'} caseId={record.id} onSaved={onSaved}/>}
     {!!error&&<Text role="alert" style={s.error}>{error}</Text>}{image&&<SupportImageViewer file={{name:'Minh chứng yêu cầu trả hàng',url:image,image:true}} onClose={()=>setImage(null)}/>}
   </View>;
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
-import { ChevronRight } from 'lucide-react-native';
+import { ArrowLeft, ChevronRight } from 'lucide-react-native';
 import { StoreDialog } from '../stores/StoreControls';
 import { money, type DateRange } from '../../features/dashboard';
 import { financeOverviewQuery } from '../../features/finance-overview';
@@ -15,9 +15,17 @@ const labels:Record<string,string>={RECEIVABLE:'Còn phải thu',NOT_SHIPPED:'Ch
 export function FinanceRecordDialog({selection,range,onClose,onUpdated}:{selection:FinanceSelection;range:DateRange;onClose:()=>void;onUpdated?:()=>void}){
   const [page,setPage]=useState(1),[search,setSearch]=useState(''),[retry,setRetry]=useState(0),[expanded,setExpanded]=useState<string|null>(null);
   const [notice,setNotice]=useState('');
+  const [focused,setFocused]=useState<{id:string;code:string;storeName:string}|null>(null);
   const path=`/admin/marketplace-finance/records/${selection.section}?${financeOverviewQuery(range,page,search,selection.status??'ALL')}`;
   const state=useFinanceOverview(path,readCasePage,retry);
-  return <StoreDialog visible title={selection.title} onClose={onClose}><View style={{gap:14}}>
+  const shippingSection=['CHARGES','CARRIER_FEES','UNASSIGNED_SHIPPING','SHIPPING_QUOTES','CARRIER_FEE_CREDITS'].includes(selection.section)||selection.section==='CARRIER_DEBTS';
+  return <StoreDialog visible title={focused?'Chi tiết phí GHN':selection.title} onClose={onClose} maxWidth={focused?760:640} contentKey={focused?.id??'records'}><View style={{gap:14}}>
+    {focused?<>
+      <Pressable accessibilityRole="button" accessibilityLabel="Quay lại danh sách vận đơn" onPress={()=>{setFocused(null);setNotice('');}} style={{minHeight:44,flexDirection:'row',alignItems:'center',gap:7}}><ArrowLeft size={16} color={colors.muted}/><Text style={v.label}>Danh sách vận đơn</Text></Pressable>
+      <Text style={v.muted}>{focused.storeName} · {focused.code}</Text>
+      {!!notice&&<Text role="status" style={[v.label,{color:'#159B5A'}]}>{notice}</Text>}
+      <ShippingChargePanel key={focused.id} id={focused.id} onChanged={()=>{setNotice('Đã lưu và cập nhật số liệu tài chính.');setRetry(n=>n+1);onUpdated?.();}}/>
+    </>:<>
     <Text style={v.muted}>{selection.current?'Tình trạng xử lý hiện tại':'Phạm vi dữ liệu thực tế'} · {range.from} – {range.to}</Text>
     {!!notice&&<Text role="status" style={[v.label,{color:'#159B5A'}]}>{notice}</Text>}
     {selection.paymentSummary&&<View style={{gap:7}}>
@@ -32,14 +40,15 @@ export function FinanceRecordDialog({selection,range,onClose,onUpdated}:{selecti
     {state.data&&!state.loading&&<>
       {!state.data.items.length&&<Text style={[v.muted,{paddingVertical:20}]}>Chưa có dữ liệu phù hợp trong phạm vi này.</Text>}
       {state.data.items.map(row=><View key={`${row.type}/${row.id}`} style={{borderBottomWidth:1,borderBottomColor:'#EFF1F5',paddingVertical:11,gap:8}}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Chi tiết ${row.code}`} accessibilityState={{expanded:expanded===`${row.type}/${row.id}`}} onPress={()=>setExpanded(expanded===`${row.type}/${row.id}`?null:`${row.type}/${row.id}`)} style={v.between}>
-          <View style={{flex:1,gap:4}}><Text style={[v.label,{fontWeight:'600'}]}>{row.code||row.reference||selection.title}</Text><Text style={v.muted}>{row.storeName} · {row.status==='AWAITING_INVOICE'?'Chờ hóa đơn GHN':row.status==='UNASSIGNED'?'Chờ xác định trách nhiệm':row.status==='CREDIT_RECEIVABLE'?'GHN cần hoàn phí':labels[row.status]??row.status}</Text></View><Text style={v.amount}>{row.type==='SHIPPING_QUOTE'?`Báo giá ${money(row.secondaryAmount)}`:money(row.amount)}</Text><ChevronRight size={15} color={colors.muted}/>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Chi tiết ${row.code}`} accessibilityState={{expanded:expanded===`${row.type}/${row.id}`}} onPress={()=>{if(shippingSection&&row.type!=='COD_RECEIVABLE')setFocused({id:row.id,code:row.code,storeName:row.storeName});else setExpanded(expanded===`${row.type}/${row.id}`?null:`${row.type}/${row.id}`);}} style={v.between}>
+          <View style={{flex:1,gap:4}}><Text style={[v.label,{fontWeight:'600'}]}>{row.code||row.reference||selection.title}</Text><Text style={v.muted}>{row.storeName} · {row.status==='AWAITING_INVOICE'?'Chờ đồng bộ phí GHN':row.status==='UNASSIGNED'?'Chờ phân bổ bên chịu phí':row.status==='CREDIT_RECEIVABLE'?'GHN cần hoàn phí':labels[row.status]??row.status}</Text></View><Text style={v.amount}>{row.type==='SHIPPING_QUOTE'?`Báo giá ${money(row.secondaryAmount)}`:money(row.amount)}</Text><ChevronRight size={15} color={colors.muted}/>
         </Pressable>
         {expanded===`${row.type}/${row.id}`&&<View style={{gap:5}}><Text selectable style={v.label}>{row.reason||'Chưa có ghi chú.'}</Text><Text selectable style={v.muted}>Tham chiếu: {row.reference||'—'}</Text><Text style={v.muted}>{new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'short',timeStyle:'short'}).format(new Date(row.createdAt))}</Text>{selection.section==='STORES'&&<Text style={v.label}>Chờ quyết toán: {money(row.secondaryAmount)} · Công nợ: {money(row.feeAmount)}</Text>}
           {(['CHARGES','CARRIER_FEES','UNASSIGNED_SHIPPING','SHIPPING_QUOTES','CARRIER_FEE_CREDITS'].includes(selection.section)||selection.section==='CARRIER_DEBTS'&&row.type!=='COD_RECEIVABLE')&&<ShippingChargePanel id={row.id} onChanged={()=>{setNotice('Đã cập nhật nghiệp vụ và tải lại số liệu.');setRetry(n=>n+1);onUpdated?.();}}/>}
         </View>}
       </View>)}
       <View style={v.between}><Pressable accessibilityRole="button" disabled={page<=1} onPress={()=>setPage(n=>n-1)} style={{padding:8,opacity:page<=1?.4:1}}><Text style={v.label}>Trước</Text></Pressable><Text style={v.muted}>Trang {page} · {state.data.totalItems} mục</Text><Pressable accessibilityRole="button" disabled={page*state.data.pageSize>=state.data.totalItems} onPress={()=>setPage(n=>n+1)} style={{padding:8,opacity:page*state.data.pageSize>=state.data.totalItems?.4:1}}><Text style={v.label}>Sau</Text></Pressable></View>
+    </>}
     </>}
   </View></StoreDialog>;
 }

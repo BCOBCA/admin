@@ -1,0 +1,13 @@
+# Shipping fee admin workflow
+
+Finance record rows for GHN fees now open a focused detail view with explicit back navigation, responsive width and one scroll surface. Pending quotes show estimate/automatic-sync guidance; actual invoices show total carrier obligation, payable and cost allocation. Fee type is explicit. History and unavailable situations are collapsed by default.
+
+Invoice entry/correction is labelled Nhập phí từ chứng từ GHN / Cập nhật phí GHN, with before/after preview. One GHN invoice reference also supplies evidence, avoiding duplicate entry. Liability forms show eligible situations first and prerequisite explanations for the rest. Concluded cases appear only where required. Customer-return deduction/release actions use their own eligible cases and case-aware monetary limits; fields start blank. Unknown outcomes retain the exact command for retry, including client timeout 408.
+
+Backend adds optional workflow metadata and return-received case flag; older responses remain readable but context-dependent actions fail closed. Authoritative recorded invoice state is reused for legacy invoice allocation, related fault charges, return deduction and refund-deduction validation. No new schema or production writes.
+
+Validation: all 71 admin tests, TypeScript, ESLint and web export passed. Backend 13 relevant cases passed using latest-per-case results (12 from shipping-admin-workflow-complete.trx and corrected legacy return test from shipping-admin-workflow-legacy-return.trx). Intermediate failures were newly authored fixture precision/tracking mistakes and a using-placement compilation error; retained in local logs, corrected before final delivery.
+
+Synthetic browser at desktop and 390px mobile: focused list/back navigation, pending/recorded fee display, actual invoice input, simulated 503 then identical-command retry and success, mobile allocation success, over-limit return deduction blocked with visible 20,000 cap, no horizontal overflow. No real API requests or money actions. Screenshots inspected in conversation; filesystem screenshot saving was unavailable through browser tool root restrictions. Evidence: workspace .local/shipping-workflow-verification.json and shipping-workflow-requests.json. Final console after reload had no errors; the deliberate 503 was the expected error in the recovery test.
+
+Fresh-context review findings addressed: legacy truth mismatch, related legacy allocation, hidden release after fault reassignment, and excessive deduction amounts. Existing user preference remains manual external review; no CLI review invoked. No commit/deployment performed for this change.

@@ -1,9 +1,9 @@
 export type ProgramPage<T> = { items: T[]; page: number; pageSize: number; totalItems: number; totalPages: number };
 export type ReferralPeriodType = 'LEGACY_MONTHLY' | 'MONTHLY_TOP' | 'ANNUAL_RANK';
-export type RewardInput = { voucherId: string; quantity: number; validDays: number; minSuccessfulReferrals: number; name?: string | null; value?: number; minOrderAmount?: number };
+export type RewardInput = { voucherId: string; quantity: number; validDays: number; minSuccessfulReferrals: number; name?: string | null; value?: number; minOrderAmount?: number; discountType?: 'FIXED' | 'PERCENT' | 'SHIPPING'; discountValue?: number; maxDiscount?: number | null; minLevel?: number; isInline?: boolean; definitionId?: string | null };
 export type Reward = RewardInput & { name: string; value: number };
 export type ReferralRank = { rank: number; name: string; icon: string; color: string; minSuccessfulReferrals: number; reward: RewardInput | null; rewards?: RewardInput[] };
-export type TopReward = { name: string; fromPosition: number; toPosition: number; minSuccessfulReferrals: number; reward: RewardInput };
+export type TopReward = { name: string; fromPosition: number; toPosition: number; minSuccessfulReferrals: number; reward: RewardInput; rewards?: RewardInput[] };
 export type ReferralConfiguration = { expectedRevision: number; minOrderAmount: number; budget: number; maximumParticipants: number; ranks: ReferralRank[]; topRewards: TopReward[] };
 export type ReferralStats = { [key: string]: number | { rank: number; name: string; count: number }[] | undefined; rankCounts?: { rank: number; name: string; count: number }[] };
 export type ReferralPeriod = { id: string; month: string; periodType?: ReferralPeriodType; leaderboardLimit?: number | null; parentAnnualId?: string | null; status: string; revision: number; startsAt: string; endsAt: string; minOrderAmount: number; budget: number; maximumParticipants: number; ranks: ReferralRank[]; topRewards: TopReward[]; publishedAt?: string; stats?: ReferralStats };

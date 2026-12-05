@@ -1,6 +1,6 @@
 import type { DateRange } from './dashboard';
 
-export const voucherStatusLabels = { ACTIVE: 'Đang diễn ra', UPCOMING: 'Sắp diễn ra', EXPIRED: 'Hết hạn', EXHAUSTED: 'Hết lượt', DISABLED: 'Vô hiệu hóa' };
+export const voucherStatusLabels = { ACTIVE: 'Đang diễn ra', UPCOMING: 'Sắp diễn ra', EXPIRED: 'Hết hạn', EXHAUSTED: 'Hết lượt', DISABLED: 'Vô hiệu hóa', REFERRAL_TEMPLATE: 'Mẫu thưởng riêng' };
 export type VoucherStatus = keyof typeof voucherStatusLabels;
 export type ManagedVoucher = { id: string; storeId: string | null; storeName: string; code: string; name: string; description: string; discountType: 'FIXED' | 'PERCENT' | 'SHIPPING'; discountValue: number; maxDiscount: number | null; minOrderAmount: number; usageLimit: number | null; perUserLimit: number; usedCount: number; claimedCount: number; startsAt: string; expiresAt: string; status: VoucherStatus; productIds: string[]; canEdit: boolean; createdAt: string; updatedAt: string; disabledReason: string | null };
 export type VoucherPagination<T> = { items: T[]; page: number; pageSize: number; totalItems: number };

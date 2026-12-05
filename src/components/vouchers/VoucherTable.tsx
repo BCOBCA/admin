@@ -4,7 +4,7 @@ import { colors } from '../../theme';
 import { StoreSectionPagination } from '../stores/StoreSectionPagination';
 import { ui } from '../stores/StoreControls';
 
-const tones = { ACTIVE: ['#E7F8EA','#268A3D'], UPCOMING: ['#FFF4DC','#C78618'], EXPIRED: ['#F0EFF3','#77717F'], EXHAUSTED: ['#F5E9FF','#9944D2'], DISABLED: ['#FFECE9','#D43D36'] };
+const tones = { ACTIVE: ['#E7F8EA','#268A3D'], UPCOMING: ['#FFF4DC','#C78618'], EXPIRED: ['#F0EFF3','#77717F'], EXHAUSTED: ['#F5E9FF','#9944D2'], DISABLED: ['#FFECE9','#D43D36'], REFERRAL_TEMPLATE: ['#EEF3FA','#476488'] };
 export function VoucherBadge({ status }: { status: VoucherStatus }) {
   return <View style={[s.badge, { backgroundColor: tones[status][0] }]}><Text style={[s.badgeText, { color: tones[status][1] }]}>{voucherStatusLabels[status]}</Text></View>;
 }

@@ -3,7 +3,7 @@ import { StoreSelect } from '../stores/StoreControls';
 import { ProgramButton, ProgramField, ProgramPanel, p } from './ProgramUi';
 import { programMoney, referralBundleSummary, type ReferralRank, type RewardInput } from '../../features/referral-program';
 
-export type RewardVoucherOption = { id: string; code: string; name: string; value: number; minOrderAmount: number; description?: string; discountType?: string; discountValue?: number; maxDiscount?: number | null; minLevel?: number; isPrivate?: boolean; updatedAt?: string; targets?: { brandId?: string | null; categoryId?: string | null; productId?: string | null }[] };
+export type RewardVoucherOption = { id: string; code: string; name: string; value: number; minOrderAmount: number; description?: string; discountType?: 'FIXED' | 'PERCENT' | 'SHIPPING'; discountValue?: number; maxDiscount?: number | null; minLevel?: number; isPrivate?: boolean; updatedAt?: string; targets?: { brandId?: string | null; categoryId?: string | null; productId?: string | null }[] };
 export function ReferralBundlePreview({ rank }: { rank: ReferralRank }) {
   const rewards = rank.rewards?.length ? rank.rewards : rank.reward ? [rank.reward] : [];
   const summary = referralBundleSummary(rewards);

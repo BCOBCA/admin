@@ -1,52 +1,53 @@
 import { useState } from 'react';
-import { Image, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { Image, Pressable, Text, View } from 'react-native';
 import { StoreDialog, StoreSelect } from '../components/stores/StoreControls';
-import { ProgramButton, ProgramField, ProgramPage, ProgramPager, ProgramPanel, ProgramState, ProgramTabs, p, useProgramResource } from '../components/programs/ProgramUi';
-import { affiliatePercent, affiliateStateLabels, readAffiliatePage, readManagementSummary, type AffiliateOrder, type AffiliateStore, type AffiliateTarget, type ManagedProduct } from '../features/affiliate-management';
+import { SponsorshipForm } from '../components/programs/SponsorshipForm';
+import { ProgramButton, ProgramField, ProgramPage, ProgramPager, ProgramPanel, ProgramState, p, useProgramResource } from '../components/programs/ProgramUi';
+import { affiliatePercent, readAffiliatePage, type AffiliateTarget, type ManagedProduct } from '../features/affiliate-management';
 import { programMoney } from '../features/referral-program';
 import { api, apiBaseUrl } from '../services/api';
+import { colors } from '../theme';
 
 const readProducts = (value: unknown) => readAffiliatePage<ManagedProduct>(value);
-const readOrders = (value: unknown) => readAffiliatePage<AffiliateOrder>(value);
 const readTargets = (value: unknown) => readAffiliatePage<AffiliateTarget>(value);
-const readStores = (value: unknown) => readAffiliatePage<AffiliateStore>(value);
-const statuses = [{ key: '',label: 'Tất cả' },{ key: 'ACTIVE',label: 'Đang tham gia' },{ key: 'DISABLED',label: 'Chưa tham gia' },{ key: 'SUSPENDED',label: 'Đình chỉ Affiliate' }];
-const rateRanges = [{ key: '',label: 'Mọi tỷ lệ' },{ key: '0-0.05',label: 'Đến 5%' },{ key: '0.05-0.10',label: '5% – 10%' },{ key: '0.10-0.15',label: '10% – 15%' },{ key: '0.15-0.25',label: '15% – 25%' }];
 export default function AffiliateManagementScreen() {
-  const [tab,setTab] = useState('products'),[search,setSearch] = useState(''),[status,setStatus] = useState(''),[storeId,setStoreId] = useState(''),[categoryId,setCategoryId] = useState(''),[page,setPage] = useState(1),[revision,setRevision] = useState(0),[rateRange,setRateRange] = useState(''),[sponsored,setSponsored] = useState('');
-  const [selected,setSelected] = useState<ManagedProduct | null>(null),[selectedStore,setSelectedStore] = useState<AffiliateStore | null>(null),[reason,setReason] = useState(''),[error,setError] = useState(''),[notice,setNotice] = useState(''),[busy,setBusy] = useState(false);
-  const query = new URLSearchParams({ search,...(status ? { status } : {}),page: String(page),pageSize: '20',...(storeId ? { storeId } : {}),...(tab === 'products' && categoryId ? { categoryId } : {}),...(tab === 'products' && rateRange ? { minCommissionRate: rateRange.split('-')[0],maxCommissionRate: rateRange.split('-')[1] } : {}),...(tab === 'products' && sponsored ? { withSponsorship: sponsored } : {}) }).toString();
-  const products = useProgramResource(tab === 'products' ? `/admin/affiliate/products?${query}` : null,readProducts,revision);
-  const orders = useProgramResource(tab === 'orders' || tab === 'commissions' ? `/admin/affiliate/${tab === 'orders' ? 'orders' : 'commissions'}?${query}` : null,readOrders,revision);
-  const storePrograms = useProgramResource(tab === 'stores' ? `/admin/affiliate/targets?scope=STORE&search=${encodeURIComponent(search)}&page=${page}&pageSize=20` : null,readStores,revision);
-  const summary = useProgramResource('/admin/affiliate/summary',readManagementSummary,revision);
+  const [search,setSearch] = useState(''),[storeId,setStoreId] = useState(''),[categoryId,setCategoryId] = useState(''),[page,setPage] = useState(1),[revision,setRevision] = useState(0);
+  const [selected,setSelected] = useState<ManagedProduct | null>(null),[reason,setReason] = useState(''),[error,setError] = useState(''),[notice,setNotice] = useState(''),[busy,setBusy] = useState(false),[creating,setCreating] = useState(false);
+  const query = new URLSearchParams({ status: 'ACTIVE',search,page: String(page),pageSize: '20',...(storeId ? { storeId } : {}),...(categoryId ? { categoryId } : {}) }).toString();
+  const products = useProgramResource(`/admin/affiliate/products?${query}`,readProducts,revision);
   const stores = useProgramResource('/admin/affiliate/targets?scope=STORE&page=1&pageSize=100',readTargets);
   const categories = useProgramResource('/admin/affiliate/targets?scope=CATEGORY&page=1&pageSize=100',readTargets);
   const refresh = () => setRevision(v => v+1);
-  const changeTab = (key: string) => { setTab(key); setStatus(''); setPage(1); };
   const suspend = async () => {
-    const target = selected ?? selectedStore;
-    if (!target || !reason.trim()) { setError('Nhập lý do đình chỉ hoặc khôi phục.'); return; }
+    if (!selected || !reason.trim()) { setError('Nhập lý do đình chỉ Affiliate.'); return; }
     setBusy(true); setError('');
-    try { await api.request(`/admin/affiliate/${selectedStore ? 'stores' : 'products'}/${target.id}/suspension`,'PUT',{ suspended: !target.suspended,reason: reason.trim(),expectedRevision: target.revision }); setSelected(null); setSelectedStore(null); setNotice('Đã cập nhật quyền tham gia Affiliate và lưu lịch sử xử lý.'); refresh(); }
+    try {
+      await api.request(`/admin/affiliate/products/${selected.id}/suspension`,'PUT',{ suspended: true,reason: reason.trim(),expectedRevision: selected.revision });
+      setSelected(null); setNotice('Đã đình chỉ Affiliate của sản phẩm.'); setPage(1); refresh();
+    }
     catch (failure) { setError(failure instanceof Error ? failure.message : 'Không cập nhật được trạng thái.'); }
     finally { setBusy(false); }
   };
-  const data = tab === 'products' ? products : tab === 'stores' ? storePrograms : orders;
-  return <ProgramPage title="Affiliate sản phẩm" subtitle="Giám sát sản phẩm cộng tác, chi phí hoa hồng shop và phần tài trợ riêng của sàn." action={<ProgramButton secondary title="Chương trình tài trợ" onPress={() => router.push('/affiliate-sponsorships')} />}>
-    <View style={p.row}>{[['Shop tham gia',summary.data?.shopCount],['Sản phẩm',summary.data?.productCount],['Người cộng tác',summary.data?.collaboratorCount],['Đơn Affiliate',summary.data?.orderCount],['Doanh số',summary.data?.sales,true],['Shop chờ quyết toán',summary.data?.pendingShopCommission,true],['Shop đã quyết toán',summary.data?.settledShopCommission,true],['Sàn tài trợ',summary.data?.platformCommission,true]].map(([label,value,currency]) => <View key={String(label)} style={[p.panel,{ flex: 1,minWidth: 150 }]}><Text style={p.muted}>{label}</Text><Text style={p.heading}>{typeof value === 'number' ? currency ? programMoney(value) : value.toLocaleString('vi-VN') : '—'}</Text></View>)}</View>
-    {!!summary.error && <Text role="alert" style={p.error}>{summary.error}</Text>}
-    <ProgramTabs items={[{ key: 'products',label: 'Sản phẩm Affiliate' },{ key: 'stores',label: 'Quyền Affiliate của shop' },{ key: 'orders',label: 'Đơn hàng Affiliate' },{ key: 'commissions',label: 'Lịch sử hoa hồng' }]} value={tab} onChange={changeTab} />
-    <View style={[p.row,{ alignItems: 'flex-end' }]}><ProgramField label="Tìm tên, mã sản phẩm hoặc đơn" value={search} onChange={value => { setSearch(value); setPage(1); }} />{tab !== 'stores' && <StoreSelect label="Shop" value={storeId} options={[{ key: '',label: 'Tất cả shop' },...(stores.data?.items ?? []).map(t => ({ key: t.id,label: t.name }))]} onChange={value => { setStoreId(value); setPage(1); }} />}{tab === 'products' && <><StoreSelect label="Danh mục" value={categoryId} options={[{ key: '',label: 'Tất cả danh mục' },...(categories.data?.items ?? []).map(t => ({ key: t.id,label: t.name }))]} onChange={value => { setCategoryId(value); setPage(1); }} /><StoreSelect label="Hoa hồng" value={rateRange} options={rateRanges} onChange={value => { setRateRange(value); setPage(1); }} /><StoreSelect label="Sàn tài trợ" value={sponsored} options={[{ key: '',label: 'Tất cả' },{ key: 'true',label: 'Có tài trợ' },{ key: 'false',label: 'Không tài trợ' }]} onChange={value => { setSponsored(value); setPage(1); }} /></>}{tab !== 'stores' && <StoreSelect label="Trạng thái" value={status} options={tab === 'products' ? statuses : [{ key: '',label: 'Tất cả' },...Object.entries(affiliateStateLabels).filter(([key]) => !['DELIVERED','COMPLETED'].includes(key)).map(([key,label]) => ({ key,label }))]} onChange={value => { setStatus(value); setPage(1); }} />}<ProgramButton secondary title="Làm mới" onPress={refresh} /></View>
+  return <ProgramPage title="Affiliate sản phẩm" subtitle="Quản lý sản phẩm shop đang bật Affiliate và tạo chương trình tài trợ hoa hồng." action={<ProgramButton title="Tạo chương trình tài trợ" onPress={() => setCreating(true)} />}>
+    <View style={[p.row,{ alignItems: 'flex-end' }]}>
+      <ProgramField label="Tìm tên hoặc mã sản phẩm" value={search} onChange={value => { setSearch(value); setPage(1); }} />
+      <StoreSelect label="Shop" value={storeId} options={[{ key: '',label: 'Tất cả shop' },...(stores.data?.items ?? []).map(t => ({ key: t.id,label: t.name }))]} onChange={value => { setStoreId(value); setPage(1); }} />
+      <StoreSelect label="Danh mục" value={categoryId} options={[{ key: '',label: 'Tất cả danh mục' },...(categories.data?.items ?? []).map(t => ({ key: t.id,label: t.name }))]} onChange={value => { setCategoryId(value); setPage(1); }} />
+      <ProgramButton secondary title="Làm mới" onPress={refresh} />
+    </View>
     {(stores.error || categories.error) && <Text role="alert" style={p.error}>{stores.error || categories.error}</Text>}
     {!!notice && <Text accessibilityLiveRegion="polite" style={p.notice}>{notice}</Text>}
-    <ProgramPanel><ProgramState loading={data.loading} error={data.error} empty={!data.loading && !data.error && !data.data?.items.length ? 'Chưa có dữ liệu phù hợp với bộ lọc.' : undefined} retry={refresh} />
-      {tab === 'stores' && storePrograms.data?.items.map(shop => <View key={shop.id} style={p.line}><View style={[p.row,{ justifyContent: 'space-between' }]}><View style={{ gap: 4 }}><Text style={p.label}>{shop.name}</Text><Text style={p.muted}>{shop.suspended ? 'Đang đình chỉ Affiliate toàn shop' : 'Được phép tham gia Affiliate'}</Text>{!!shop.suspensionReason && <Text style={p.muted}>Lý do: {shop.suspensionReason}</Text>}</View><ProgramButton secondary title={shop.suspended ? 'Khôi phục quyền Affiliate' : 'Đình chỉ Affiliate toàn shop'} onPress={() => { setSelectedStore(shop); setReason(''); setError(''); }} /></View></View>)}
-      {tab === 'products' && products.data?.items.map(product => <View key={product.id} style={p.line}><View style={p.row}>{!!product.imageUrl && <Image accessibilityLabel={product.name} source={{ uri: product.imageUrl.startsWith('/') ? `${apiBaseUrl.replace(/\/api\/?$/,'')}${product.imageUrl}` : product.imageUrl }} style={{ width: 56,height: 56,borderRadius: 6 }} />}<View style={{ flex: 1,minWidth: 180,gap: 4 }}><Text style={p.label}>{product.name}</Text><Text style={p.muted}>{product.storeName} · {product.categoryName}</Text><Text style={p.muted}>{programMoney(product.price)} · {product.suspended ? 'Đình chỉ Affiliate' : product.enabled ? 'Đang tham gia' : 'Chưa tham gia'}</Text></View><ProgramButton secondary title={product.suspended ? 'Khôi phục' : 'Đình chỉ'} onPress={() => { setSelected(product); setReason(''); setError(''); }} /></View><View style={p.row}><Text style={p.label}>Shop {affiliatePercent(product.shopCommissionRate)}</Text><Text style={p.muted}>Sàn {affiliatePercent(product.platformCommissionRate)}</Text><Text style={p.label}>Tổng {affiliatePercent(product.commissionRate)}</Text><Text style={p.muted}>{product.orderCount} đơn · Shop chịu {programMoney(product.shopCommissionAmount)}</Text></View>{!!product.suspensionReason && <Text style={p.muted}>Lý do: {product.suspensionReason}</Text>}</View>)}
-      {(tab === 'orders' || tab === 'commissions') && orders.data?.items.map(order => <View key={order.id} style={p.line}><View style={[p.row,{ justifyContent: 'space-between' }]}><Text style={p.label}>{order.orderCode} · {order.productName} × {order.quantity}</Text><Text style={p.muted}>{affiliateStateLabels[order.status] ?? order.status}</Text></View><Text style={p.muted}>{order.storeName} · Giá trị hợp lệ {programMoney(order.baseAmount)}</Text><View style={p.row}><Text style={p.label}>Shop {programMoney(order.shopCommissionAmount)} ({affiliatePercent(order.shopCommissionRate)})</Text><Text style={p.muted}>Sàn {programMoney(order.platformCommissionAmount)} ({affiliatePercent(order.platformCommissionRate)})</Text><Text style={p.label}>Tổng {programMoney(order.commissionAmount)}</Text></View><Text style={p.muted}>Đơn: {affiliateStateLabels[order.orderStatus] ?? order.orderStatus} · Ghi nhận {new Date(order.createdAt).toLocaleDateString('vi-VN')}{order.expectedSettlementAt ? ` · Dự kiến quyết toán ${new Date(order.expectedSettlementAt).toLocaleDateString('vi-VN')}` : ''}</Text>{order.reversedShopAmount+order.reversedPlatformAmount > 0 && <Text style={p.muted}>Đã điều chỉnh: shop {programMoney(order.reversedShopAmount)}, sàn {programMoney(order.reversedPlatformAmount)}</Text>}{order.storeId && <ProgramButton secondary title="Chi tiết đơn hàng" onPress={() => router.push(`/stores/${order.storeId}/orders/${order.orderId}`)} />}</View>)}
-      <ProgramPager page={page} totalPages={data.data?.totalPages ?? 0} onChange={setPage} />
+    <ProgramPanel compact title="Sản phẩm Affiliate đang hoạt động">
+      <ProgramState loading={products.loading} error={products.error} empty={!products.loading && !products.error && !products.data?.items.length ? 'Chưa có sản phẩm Affiliate đang hoạt động phù hợp với bộ lọc.' : undefined} retry={refresh} />
+      {products.data?.items.map(product => <View key={product.id} style={[p.line,p.row,{ paddingVertical: 6,gap: 8 }]}>
+        {!!product.imageUrl && <Image accessibilityLabel={product.name} source={{ uri: product.imageUrl.startsWith('/') ? `${apiBaseUrl.replace(/\/api\/?$/,'')}${product.imageUrl}` : product.imageUrl }} style={{ width: 40,height: 40,borderRadius: 5 }} />}
+        <View style={{ flex: 1,minWidth: 180,gap: 2 }}><Text numberOfLines={2} style={[p.label,{ fontSize: 11,lineHeight: 16 }]}>{product.name}</Text><Text style={[p.muted,{ fontSize: 10,lineHeight: 15 }]}>{product.storeName} · {product.categoryName} · {programMoney(product.price)}</Text></View>
+        <View style={{ gap: 2,minWidth: 90 }}><Text style={[p.muted,{ fontSize: 10,lineHeight: 14 }]}>Hoa hồng CTV</Text><Text style={[p.label,{ lineHeight: 16 }]}>{affiliatePercent(product.commissionRate)}</Text></View>
+        <Pressable accessibilityRole="button" onPress={() => { setSelected(product); setReason(''); setError(''); }} style={({ pressed }) => [p.button,p.secondary,{ minHeight: 30,paddingHorizontal: 10,paddingVertical: 5,opacity: pressed ? .7 : 1 }]}><Text style={{ color: colors.primary,fontSize: 11,fontWeight: '600' }}>Đình chỉ Affiliate</Text></Pressable>
+      </View>)}
+      <ProgramPager page={page} totalPages={products.data?.totalPages ?? 0} onChange={setPage} />
     </ProgramPanel>
-    <StoreDialog visible={!!selected || !!selectedStore} title={(selected ?? selectedStore)?.suspended ? 'Khôi phục Affiliate' : 'Đình chỉ Affiliate'} onClose={() => { if (!busy) { setSelected(null); setSelectedStore(null); } }}><View style={{ gap: 16 }}><Text style={p.label}>{(selected ?? selectedStore)?.name}</Text><ProgramField label="Lý do xử lý" multiline value={reason} onChange={setReason} /><Text style={p.muted}>Áp dụng với đơn hàng mới. Các đơn đã được ghi nhận giữ nguyên snapshot và được xử lý theo chính sách tại thời điểm phát sinh.</Text>{!!error && <Text role="alert" style={p.error}>{error}</Text>}<ProgramButton title={busy ? 'Đang lưu…' : 'Xác nhận'} disabled={busy || !reason.trim()} onPress={() => void suspend()} /></View></StoreDialog>
+    <StoreDialog visible={!!selected} title="Đình chỉ Affiliate sản phẩm" onClose={() => { if (!busy) setSelected(null); }}><View style={{ gap: 16 }}><Text style={p.label}>{selected?.name}</Text><ProgramField label="Lý do xử lý" multiline value={reason} onChange={setReason} /><Text style={p.muted}>Ngừng quảng bá cho đơn hàng mới. Hoa hồng đã ghi nhận được xử lý theo chính sách tại thời điểm phát sinh.</Text>{!!error && <Text role="alert" style={p.error}>{error}</Text>}<ProgramButton title={busy ? 'Đang lưu…' : 'Xác nhận'} disabled={busy || !reason.trim()} onPress={() => void suspend()} /></View></StoreDialog>
+    {creating && <SponsorshipForm initial={null} onClose={() => setCreating(false)} onSaved={() => { setCreating(false); setNotice('Đã tạo chương trình tài trợ Affiliate.'); refresh(); }} />}
   </ProgramPage>;
 }

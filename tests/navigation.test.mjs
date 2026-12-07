@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 test('root stack screen names remain unique across login, menu and detail routes', () => {
   const layout = readFileSync(new URL('../app/_layout.tsx', import.meta.url), 'utf8');
@@ -22,4 +22,12 @@ test('complaints replace orders and reviews in the menu while legacy routes stay
   const protectedRoutes = layout.match(/<Stack\.Protected guard=\{!!user\}>([\s\S]*?)<\/Stack\.Protected>/)?.[1] ?? '';
   assert.match(protectedRoutes, /name="orders"/);
   assert.match(protectedRoutes, /name="reviews"/);
+});
+
+test('removes the standalone Affiliate sponsorship page from navigation and routes', () => {
+  const menu = readFileSync(new URL('../src/navigation/items.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(menu, /affiliate-sponsorships/);
+  assert.equal(existsSync(new URL('../app/affiliate-sponsorships.tsx', import.meta.url)), false);
+  assert.equal(existsSync(new URL('../src/screens/AffiliateSponsorshipsScreen.tsx', import.meta.url)), false);
+  assert.match(menu, /href: '\/affiliate'/);
 });

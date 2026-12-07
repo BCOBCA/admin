@@ -46,3 +46,9 @@ Không chạy migration live, không tự công bố chương trình, không đi
 - `ReferralRewardTemplateManager`: tạo `POST /admin/referral-reward-templates`, sửa private template bằng `PUT /{id}` kèm expectedUpdatedAt; chỉnh mệnh giá/percentcap/minOrder/memberLevel và phạm vi ALL/PRODUCT/CATEGORY, giữ phạm vi kết hợp cũ khi chưa chủ động đổi. Nguồn voucher công khai chỉ đọc tại đây. Cập nhật template không thay quyền lợi snapshot đã công bố; refresh template không làm mất các thay đổi bộ quà chưa lưu.
 - `ReferralProgramOverview` đọc totalReferrals/qualifiedReferrals/pendingReferrals/uniqueReferrers/rankCounts cùng issued/used/unused/revoked/expired values và forecast thực tế. Không hiển thị admission cap; không dùng số liệu giả. Grant đọc totalValue/rewards/issuedAt, giữ backward compatibility với grant đơn legacy.
 - Verification mới: 7 domain tests referral và2 template tests qua; toàn bộ `npm test` Admin qua; direct TypeScript và ESLint các file thay đổi qua. Không chạy backend build hoặc browser trong slice này theo phân công root.
+# Affiliate product management simplification (2026-12-07)
+
+- AffiliateManagementScreen requests only active eligible products (`status=ACTIVE`), with name/SKU, shop and category filters and twenty-item paging.
+- Removed summary metrics and shop-permission/order/commission tabs and their API requests from this screen. Rows retain product identity, selling price, total collaborator commission and product suspension with reason/revision checks.
+- The primary action opens the existing SponsorshipForm directly to create a program. The standalone sponsorship management screen, route `/affiliate-sponsorships` and menu entry were removed at the user's request.
+- No backend or settlement behavior changes. Existing unrelated referral UI changes are preserved.

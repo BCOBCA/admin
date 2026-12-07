@@ -15,8 +15,8 @@ export function useProgramResource<T>(path: string | null, decode: (value: unkno
   const current = state?.key === key ? state : undefined;
   return { data: current?.data, error: current?.error, loading: !!path && !current };
 }
-export function ProgramPage({ title,subtitle,action,children }: { title: string; subtitle: string; action?: ReactNode; children: ReactNode }) {
-  return <ScrollView style={{ flex: 1,backgroundColor: colors.background }} contentContainerStyle={p.page} keyboardShouldPersistTaps="handled"><View style={p.row}><View style={{ flex: 1,minWidth: 200,gap: 5 }}><Text role="heading" aria-level={1} style={p.title}>{title}</Text><Text style={p.muted}>{subtitle}</Text></View>{action}</View>{children}</ScrollView>;
+export function ProgramPage({ title,subtitle,action,children,showsVerticalScrollIndicator=true }: { title: string; subtitle: string; action?: ReactNode; children: ReactNode; showsVerticalScrollIndicator?: boolean }) {
+  return <ScrollView showsVerticalScrollIndicator={showsVerticalScrollIndicator} style={{ flex: 1,backgroundColor: colors.background }} contentContainerStyle={p.page} keyboardShouldPersistTaps="handled"><View style={p.row}><View style={{ flex: 1,minWidth: 200,gap: 5 }}><Text role="heading" aria-level={1} style={p.title}>{title}</Text><Text style={p.muted}>{subtitle}</Text></View>{action}</View>{children}</ScrollView>;
 }
 export function ProgramButton({ title,onPress,secondary=false,disabled=false }: { title: string; onPress: () => void; secondary?: boolean; disabled?: boolean }) {
   return <Pressable accessibilityRole="button" disabled={disabled} accessibilityState={{ disabled }} onPress={onPress} style={[p.button,secondary && p.secondary,disabled && { opacity: .45 }]}><Text style={{ color: secondary ? colors.primary : '#FFF',fontWeight: '600',fontSize: 12 }}>{title}</Text></Pressable>;

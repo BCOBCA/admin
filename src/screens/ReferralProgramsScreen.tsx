@@ -15,7 +15,7 @@ export default function ReferralProgramsScreen() {
   const refresh = () => setRevision(value => value + 1);
   const overview = useProgramResource(tab === 'overview' ? `/admin/referral-management/overview?year=${year}` : null, readOverview, revision);
   const policies = useProgramResource(tab === 'policies' ? '/admin/referral-management/policies' : null, readPolicies, revision);
-  return <ProgramPage title="Giới thiệu bạn bè" subtitle="Quản lý chính sách, hoạt động giới thiệu và trao thưởng toàn hệ thống.">
+  return <ProgramPage showsVerticalScrollIndicator={false} title="Giới thiệu bạn bè" subtitle="Quản lý chính sách, hoạt động giới thiệu và trao thưởng toàn hệ thống.">
     <ProgramTabs items={tabs} value={tab} onChange={setTab} />
     {tab === 'overview' && <View style={{ gap: 12 }}><ProgramState loading={overview.loading} error={overview.error} retry={refresh} />{!overview.error && <ReferralManagementOverview data={overview.data} year={year} onYear={setYear} onPolicies={() => setTab('policies')} />}</View>}
     {tab === 'leaderboard' && <ReferralLeaderboardPanel onDetail={(id, month, selectedYear) => router.push({ pathname: '/referrals/[id]', params: { id, month, year: selectedYear } })} />}

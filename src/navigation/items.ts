@@ -1,4 +1,4 @@
-import { ArrowDownToLine, Headphones, LayoutDashboard, Link2, MessageSquareWarning, Package, Store, TicketPercent, Trophy, Users, Wallet } from 'lucide-react-native';
+import { ArrowDownToLine, Headphones, Image, LayoutDashboard, Link2, MessageSquareWarning, Package, Store, TicketPercent, Trophy, Users, Wallet } from 'lucide-react-native';
 
 export const navigationItems = [
   { href: '/', label: 'Tổng quan', Icon: LayoutDashboard },
@@ -8,6 +8,7 @@ export const navigationItems = [
   { href: '/complaints', label: 'Khiếu nại', Icon: MessageSquareWarning },
   { href: '/support', label: 'Hỗ trợ', Icon: Headphones },
   { href: '/vouchers', label: 'Voucher', Icon: TicketPercent },
+  { href: '/banners', label: 'Banner', Icon: Image },
   { href: '/finance', label: 'Tài chính', Icon: Wallet },
   { href: '/withdrawals', label: 'Yêu cầu rút tiền', Icon: ArrowDownToLine },
   { href: '/referrals', label: 'Giới thiệu bạn bè', Icon: Trophy },

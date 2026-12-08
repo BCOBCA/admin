@@ -6,6 +6,21 @@ const reply = (data, status = 200) => new Response(JSON.stringify({ success: sta
 const session = (token = 'old', roles = ['Admin'], expiresAt = new Date(Date.now() + 60000).toISOString()) => ({ accessToken: token, expiresAt, user: { id: 'admin-1', fullName: 'Admin', roles } });
 const deferred = () => { let resolve; const promise = new Promise(done => { resolve = done; }); return { promise, resolve }; };
 
+test('multipart uploads preserve the browser boundary and retry after token renewal', async () => {
+  const form = new FormData(); form.append('file', new Blob(['image'], { type: 'image/png' }), 'banner.png');
+  let calls = 0;
+  const api = new AdminApi('http://test/api', async (url, init) => {
+    if (url.endsWith('/login')) return reply(session());
+    if (url.endsWith('/refresh')) return reply(session('new'));
+    calls++; assert.equal(init.body, form); assert.equal(new Headers(init.headers).has('Content-Type'), false);
+    assert.equal(new Headers(init.headers).get('Authorization'), calls === 1 ? 'Bearer old' : 'Bearer new');
+    return calls === 1 ? new Response(null, { status: 401 }) : reply({ url: 'https://example.test/banner.png' });
+  });
+  await api.login('admin', 'password');
+  assert.deepEqual(await api.request('/admin/uploads/images', 'POST', form), { url: 'https://example.test/banner.png' });
+  assert.equal(calls, 2);
+});
+
 test('browser fetch is called without binding it to the API client', async () => {
   const api = new AdminApi('http://test/api', async function () { assert.equal(this, undefined); return reply(session()); });
   await api.login('admin', 'password'); assert.ok(api.getSnapshot().user);

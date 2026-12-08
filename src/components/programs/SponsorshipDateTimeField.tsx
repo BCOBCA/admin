@@ -11,16 +11,16 @@ function validValue(value: string) {
   const date = new Date(`${value.replace(' ', 'T')}:00+07:00`);
   return Number.isFinite(date.getTime()) && vietnamDateInput(date.toISOString()) === value;
 }
-export function SponsorshipDateTimeField({ label, value, onChange, defaultValue = '' }: { label: string; value: string; onChange: (value: string) => void; defaultValue?: string }) {
+export function SponsorshipDateTimeField({ label, value, onChange, defaultValue = '', disabled = false }: { label: string; value: string; onChange: (value: string) => void; defaultValue?: string; disabled?: boolean }) {
   const [open, setOpen] = useState(false);
   return <View style={{ gap: 6 }}>
     <Text style={s.label}>{label}</Text>
-    <View style={s.inputRow}>
-      <TextInput accessibilityLabel={label} value={value} onChangeText={onChange} placeholder="Chọn ngày và giờ" placeholderTextColor={colors.muted} style={s.input} />
-      <Pressable accessibilityRole="button" accessibilityLabel={`Chọn ngày giờ ${label.toLowerCase()}`} accessibilityState={{ expanded: open }} onPress={() => setOpen(true)} style={({ pressed }) => [s.calendarButton, { opacity: pressed ? .6 : 1 }]}><CalendarDays size={18} color={colors.primary} /></Pressable>
+    <View style={[s.inputRow, disabled && { opacity: .5 }]}>
+      <TextInput accessibilityLabel={label} value={value} onChangeText={onChange} editable={!disabled} placeholder="Chọn ngày và giờ" placeholderTextColor={colors.muted} style={s.input} />
+      <Pressable accessibilityRole="button" accessibilityLabel={`Chọn ngày giờ ${label.toLowerCase()}`} accessibilityState={{ expanded: open, disabled }} disabled={disabled} onPress={() => setOpen(true)} style={({ pressed }) => [s.calendarButton, { opacity: pressed ? .6 : 1 }]}><CalendarDays size={18} color={colors.primary} /></Pressable>
     </View>
     <Text style={s.hint}>Giờ Việt Nam (UTC+7)</Text>
-    {open && <SponsorshipCalendar label={label} value={value} defaultValue={defaultValue} onClose={() => setOpen(false)} onApply={next => { onChange(next); setOpen(false); }} />}
+    {open && !disabled && <SponsorshipCalendar label={label} value={value} defaultValue={defaultValue} onClose={() => setOpen(false)} onApply={next => { onChange(next); setOpen(false); }} />}
   </View>;
 }
 function SponsorshipCalendar({ label, value, defaultValue, onClose, onApply }: { label: string; value: string; defaultValue: string; onClose: () => void; onApply: (value: string) => void }) {

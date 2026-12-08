@@ -63,14 +63,16 @@ export class AdminApi {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const headers: Record<string, string> = { Accept: 'application/json', 'Content-Type': 'application/json' };
+      const multipart = typeof FormData !== 'undefined' && body instanceof FormData;
+      const headers: Record<string, string> = { Accept: 'application/json' };
+      if (!multipart) headers['Content-Type'] = 'application/json';
       if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
       if (this.token) headers.Authorization = `Bearer ${this.token}`;
       if (this.native) headers['X-Client-Platform'] = 'native';
       const fetcher = this.fetcher;
       const response = await fetcher(`${this.baseUrl}${path}`, {
         method, headers, credentials: 'include', signal: controller.signal,
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        ...(body === undefined ? {} : { body: multipart ? body : JSON.stringify(body) }),
       });
       if (response.status === 401) throw new ApiError('Thông tin đăng nhập hoặc phiên đăng nhập không hợp lệ.', 401);
       const payload = response.headers.get('content-type')?.includes('application/json') ? await response.json() : null;

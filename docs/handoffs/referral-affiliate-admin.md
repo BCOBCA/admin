@@ -52,3 +52,11 @@ Không chạy migration live, không tự công bố chương trình, không đi
 - Removed summary metrics and shop-permission/order/commission tabs and their API requests from this screen. Rows retain product identity, selling price, total collaborator commission and product suspension with reason/revision checks.
 - The primary action opens the existing SponsorshipForm directly to create a program. The standalone sponsorship management screen, route `/affiliate-sponsorships` and menu entry were removed at the user's request.
 - No backend or settlement behavior changes. Existing unrelated referral UI changes are preserved.
+
+## Sponsorship dialogs (2026-12-07)
+
+- The standalone sponsorship page/route/menu remain removed. AffiliateManagementScreen now offers creation and read-only history dialogs.
+- SponsorshipDialog supplies a bounded responsive shell with a fixed header/footer. SponsorshipForm uses local natural-height fields instead of ProgramField's vertical flex-basis, removing large gaps; preserves request validation, target selection, confirmation and revision mapping, and prevents concurrent saves.
+- SponsorshipHistoryDialog uses the existing authenticated GET sponsorship listing with search/status filters and twenty-item paging. Records display program schedule in Vietnam time, scope, rate, status and real budget figures; expanded details are read-only. This is program history, not an audit of edits.
+- Tests: full admin suite, TypeScript and changed-file ESLint passed. Browser preview verified create/confirm/mock save, search, status/empty states, two history pages and expanded details. At 390 CSS pixels both dialogs fit without horizontal overflow; inputs are 40px tall and action footer/errors stay visible. Preview data/writes are isolated in `.local` and not application code.
+- Start/end inputs now have right-side calendar icons. SponsorshipDateTimeField opens a month calendar with hour/minute selection, applies the existing Vietnam-local `YYYY-MM-DD HH:mm` value, and leaves the input unchanged on cancel. End selection initially follows the start month when empty. Calendar tests cover Monday-first weeks and leap years; browser selection of 08/12/2026 at 15:30 filled only the end field, with no overflow at 390 CSS pixels.

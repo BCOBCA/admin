@@ -11,6 +11,19 @@ export function readAffiliatePage<T>(value: unknown): ProgramPage<T> {
   if (!data || !Array.isArray(data.items) || !Number.isInteger(data.page) || !Number.isInteger(data.pageSize)) throw new Error('Dữ liệu Affiliate không hợp lệ.');
   return data;
 }
+export function sponsorshipHistoryPath(page: number, search: string, status: string) {
+  const query = new URLSearchParams({ page: String(page), pageSize: '20' });
+  if (search.trim()) query.set('search', search.trim().slice(0, 200));
+  if (status) query.set('status', status);
+  return `/admin/affiliate/sponsorships?${query}`;
+}
+export function sponsorshipCalendarDays(month: string): (string | null)[] {
+  if (!/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(month)) return [];
+  const first = new Date(`${month}-01T00:00:00Z`);
+  const last = new Date(first); last.setUTCMonth(last.getUTCMonth() + 1); last.setUTCDate(0);
+  const offset = (first.getUTCDay() + 6) % 7, count = last.getUTCDate();
+  return Array.from({ length: Math.ceil((offset + count) / 7) * 7 }, (_, index) => index < offset || index >= offset + count ? null : `${month}-${String(index - offset + 1).padStart(2, '0')}`);
+}
 export function readManagementSummary(value: unknown): AffiliateSummary {
   const data = value as AffiliateSummary | null;
   if (!data || !['productCount','orderCount','sales','pendingShopCommission','settledShopCommission'].every(key => typeof data[key as keyof AffiliateSummary] === 'number')) throw new Error('Dữ liệu tổng quan Affiliate không hợp lệ.');

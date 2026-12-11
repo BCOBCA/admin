@@ -1,5 +1,5 @@
 export type DateRange = { from: string; to: string };
-export type Preset = 'today' | 'yesterday' | 'thisWeek' | 'week' | 'month' | 'thisMonth' | 'quarter' | 'year' | 'custom';
+export type Preset = 'today' | 'yesterday' | 'thisWeek' | 'week' | 'month' | 'thisMonth' | 'lastMonth' | 'quarter' | 'lastQuarter' | 'year' | 'lastYear' | 'custom';
 export type Metric = { value: number; changePercent: number | null };
 export type Day = { date: string; revenue: number; orders: number };
 export type OrderStatus = { key: string; label: string; count: number };
@@ -8,13 +8,19 @@ export type TopProduct = { id: string; name: string; imageUrl: string; price: nu
 export type TradingDay = { date: string; gmv: number; platformRevenue: number };
 export type DashboardTask = { key: string; count: number | null };
 export type Dashboard = DateRange & { totalUsers: Metric; totalStores: Metric; totalProducts: Metric; gmv: Metric; platformRevenue: Metric; tradingDaily: TradingDay[]; storeStatuses: OrderStatus[]; tasks: DashboardTask[]; revenue: Metric; orders: Metric; cancellationRate: Metric; newUsers: Metric; activeStores: Metric; activeProducts: Metric; daily: Day[]; statuses: OrderStatus[]; recentOrders: RecentOrder[]; topProducts: TopProduct[] };
-export const presetLabels: Record<Preset, string> = { yesterday:'Hôm qua', thisWeek:'Tuần này', today: 'Hôm nay', week: '7 ngày qua', month: '30 ngày qua', thisMonth: 'Tháng này', quarter:'Quý này', year:'Năm này', custom: 'Tùy chọn' };
+export const presetLabels: Record<Preset, string> = { yesterday:'Hôm qua', thisWeek:'Tuần này', today: 'Hôm nay', week: '7 ngày qua', month: '30 ngày qua', thisMonth: 'Tháng này', lastMonth:'Tháng trước', quarter:'Quý này', lastQuarter:'Quý trước', year:'Năm này', lastYear:'Năm trước', custom: 'Tùy chọn' };
 export const statusColors: Record<string, string> = { pending: '#DADBE2', processing: '#347DF5', shipping: '#FFAD1F', completed: '#53C77C', cancelled: '#F21D2F' };
 
 export function vietnamToday(now = new Date()) { return new Date(now.getTime() + 7 * 3600000).toISOString().slice(0, 10); }
 export function addDays(date: string, count: number) { return new Date(Date.parse(`${date}T00:00:00Z`) + count * 86400000).toISOString().slice(0, 10); }
 export function dateRange(preset: Preset, now = new Date()): DateRange {
   const to = vietnamToday(now);
+  if(preset==='lastMonth'||preset==='lastQuarter'||preset==='lastYear'){
+    const [year,month]=to.split('-').map(Number);
+    const end=new Date(Date.UTC(preset==='lastYear'?year-1:year,preset==='lastYear'?11:preset==='lastQuarter'?Math.floor((month-1)/3)*3-1:month-2,1));
+    const first=new Date(Date.UTC(end.getUTCFullYear(),preset==='lastYear'?0:preset==='lastQuarter'?end.getUTCMonth()-2:end.getUTCMonth(),1));
+    return {from:first.toISOString().slice(0,10),to:new Date(Date.UTC(end.getUTCFullYear(),end.getUTCMonth()+1,0)).toISOString().slice(0,10)};
+  }
   if(preset==='yesterday'){const day=addDays(to,-1);return {from:day,to:day};}
   if(preset==='thisWeek'){const weekday=new Date(to+'T00:00:00Z').getUTCDay();return {from:addDays(to,-((weekday+6)%7)),to};}
   if(preset==='quarter')return {from:`${to.slice(0,4)}-${String(Math.floor((Number(to.slice(5,7))-1)/3)*3+1).padStart(2,'0')}-01`,to};

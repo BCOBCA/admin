@@ -1,0 +1,30 @@
+# GHN aggregate period receipts/payments — 10 December 2026
+
+## Monthly closing update (current)
+`CarrierMonthlyBalances` shows snapshot, settlements since cutoff, remaining closed debt, current accrual, earlier unclosed adjustments and total; recent24 snapshots are available. `CarrierClosingDialog` previews old carry + new accrual for both accounts, then submits month/expected previous month/expected balances. Duplicate close retry is safe. Payment dates are fixed to the latest closed month; amounts reduce only closed debt. Current accrual remains unchanged. History date filtering is explicitly separate from live balances. Finance overview labels its existing sums as total exposure and links here for the split. Backend monthly details and rollout: `backend/docs/handoffs/carrier-monthly-closing.md`.
+
+Browser checked closing1,500,000 COD/90,000 fees, then receiving1,000,000 COD and paying60,000 fees: remaining closed500,000/30,000; current200,000/12,000; totals700,000/42,000. Synthetic data only. 320px content had no clipped descendants. Admin focused contract suite now has14 tests; full suite132 tests. Earlier implementation notes below are retained for the aggregate payment/report design; free-form period input was superseded by fixed closed-month metadata.
+
+- Admin `/ghn-reconciliation` now records total cash for a settlement period. Both forms have no shipment/charge search, selection, allocation or sum-matching step. Keep From/To, total actual amount, actual Vietnam bank date, reference, reason, verification and fee proof. Partial payments can be recorded as separate bank transactions.
+- New writes call `carrier-period-receipts` and `carrier-period-fee-payments`. `CarrierAttempt.mode=period` selects these endpoints; old persisted attempts with allocation arrays retain their exact UUID/body and old endpoints for safe retry. Account/API-scoped persistence, duplicate-click guard and ambiguous-failure replay remain.
+- Backend adds explicit `IsPeriodReceipt` on CarrierCodTransfer and `IsPeriodPayment` on CarrierFeePayment; existing rows default false through migration `20261210025742_AddCarrierPeriodPayments`. New COD documents have no CarrierCodLine or PlatformReceipt; new fee documents have no charge allocation or per-shop cash posting.
+- CarrierPeriodCashRules reads global outstanding debt including both legacy allocated cash and new period totals. Serializable transactions, immutable hashes, unique bank references, bank verification, available balance and actual dates guard new writes. Legacy confirmation/payment writers also check the global limit when aggregate period cash exists.
+- CashRecords includes each new period COD receipt once; fee documents already provide one cash outflow. Carrier-period, overview, opening balances and fee-refund credit calculations subtract aggregate payments by actual bank date. No additional expense is recognized by paying an existing fee. Store-filtered reports cannot attribute period cash to an individual store and exclude it.
+- FinancePeriodGuard treats period COD receipts as immutable financial movements dated by ReceivedAt. Paying a closed prior period in an open month is allowed; backdating cash into a closed month is rejected. Query timestamps are normalized to UTC for PostgreSQL, while period/date validation uses Vietnam time.
+- Finance GHN debt/detail actions open the aggregate reconciliation page. Success selects matching history tab and the actual bank month if outside the current reporting range.
+- Tests: admin total suite includes 12 focused period/persistence/legacy-resume cases. Backend CarrierPeriods integration cases cover no assignment, cash/report reconciliation, old/new coexistence, concurrent overpayment, permissions and closed history. Related legacy COD/fee/report cases are rerun against disposable local PostgreSQL databases.
+- Browser fixture `.tools/carrier-check` uses synthetic data only. Checked no allocation text/controls at 320px with no clipped descendants; desktop confirmation contains just period, total, date and reference. No real financial records or bank transfers submitted.
+- Rollout: apply additive migration before new backend deployment. Configured application DB is hosted; no hosted migration/data update was executed. Local disposable tests exercised the migration. Existing unrelated task changes preserved; no commit or deployment.
+
+Final validation: 14 related backend integration/regression cases passed against disposable PostgreSQL databases (including migration, UTC conversion, closed months and concurrency). Full admin regression: 130 tests passed; 12 are period/persistence cases. Admin TypeScript/lint and production web export passed. Browser recorded 1,500,000 VND COD and 90,000 VND fees through new aggregate forms without allocation controls, with synthetic debt/history updates. Hosted migration remains a deployment step.
+
+## Compact reconciliation UI (2026-12-11)
+- Removed the standalone sidebar entry; Finance still links to the explicitly protected reconciliation route.
+- Reduced title/amount sizes, card spacing and desktop buttons; mobile actions retain 44px touch targets. Shortened page actions without changing payment or closing logic.
+- Verified navigation/carrier tests (17 cases), TypeScript, lint and web export. Synthetic browser preview: no horizontal overflow at 320px; recording dialog opens. No real financial writes or deployment.
+
+## Disabled recording feedback
+- Recording still requires a closed month and positive closed debt in both frontend and backend. Current-month accrual is not eligible under the existing monthly policy.
+- Added inline hints distinguishing no COD debt (online/QR is not carrier COD), a prior month available to close, and current/unclosed accrual. COD and fee eligibility remain independent.
+- Button guards, draft replay protection and all financial write endpoints are unchanged. No actual bank transaction was recorded during this task.
+- Verified 16 carrier tests, TypeScript/lint and four synthetic browser states: unclosed, current-only, zero COD and eligible closed debt; eligible COD opens its existing form.

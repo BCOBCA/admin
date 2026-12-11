@@ -6,6 +6,13 @@ import { paymentChange } from '../../features/finance-overview';
 import { colors } from '../../theme';
 
 export type FinanceIcon=ComponentType<{size?:number;color?:string;strokeWidth?:number}>;
+export function FinanceLoadingSkeleton(){
+  return <View accessibilityLabel="Đang tải tổng quan tài chính" style={{gap:12,width:'100%'}}>
+    <Text style={v.muted}>Đang tải dữ liệu tài chính…</Text>
+    <View style={[v.card,{minHeight:120}]}><View style={{height:14,width:150,backgroundColor:'#ECEEF3',borderRadius:4}}/><View style={{flexDirection:'row',gap:12}}>{[0,1,2].map(n=><View key={n} style={{height:55,flex:1,backgroundColor:'#F3F4F8',borderRadius:8}}/>)}</View></View>
+    <View style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>{[0,1,2].map(n=><View key={n} style={[v.card,{flexGrow:1,flexBasis:220,minHeight:190}]}><View style={{height:14,width:'65%',backgroundColor:'#ECEEF3',borderRadius:4}}/>{[0,1,2].map(row=><View key={row} style={{height:22,backgroundColor:'#F3F4F8',borderRadius:5}}/>)}</View>)}</View>
+  </View>;
+}
 export const green='#129A55',red='#ED3346';
 export function FinanceCard({title,Icon,help,onHelp,onPress,children,style}:{title:string;Icon?:FinanceIcon;help?:string;onHelp:(message:string)=>void;onPress?:()=>void;children:ReactNode;style?:object}){
   return <View style={[v.card,style]}><View style={v.between}>
@@ -17,12 +24,12 @@ export function PaymentMetric({label,value,previous,Icon,color,background,onPres
   const change=previous===undefined?undefined:paymentChange(value,previous);
   return <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${money(value)}. Xem chi tiết`} onPress={onPress} style={({pressed})=>[v.payment,{opacity:pressed?.7:1}]}>
     <View style={[v.iconBox,{backgroundColor:background}]}><Icon size={21} color={color} strokeWidth={1.6}/></View>
-    <View style={{flex:1,gap:5}}><Text style={v.label}>{label}</Text><View style={v.between}><Text style={v.paymentValue}>{money(value)}</Text>{change!==undefined&&<Text accessibilityLabel={change===null?'Kỳ trước chưa có phát sinh':`So với kỳ trước ${change.toFixed(1)} phần trăm`} style={[v.change,{color:change!==null&&change<0?red:green,backgroundColor:change!==null&&change<0?'#FFF0F2':'#EDFAF2'}]}>{change===null?'Mới':`${change<0?'↓':'↑'} ${Math.abs(change).toLocaleString('vi-VN',{maximumFractionDigits:1})}%`}</Text>}</View></View>
+    <View style={{flex:1,gap:5}}><Text style={v.label}>{label}</Text><View style={v.between}><Text style={v.paymentValue}>{money(value)}</Text>{typeof change==='number'&&<Text accessibilityLabel={`So với kỳ trước ${change.toFixed(1)} phần trăm`} style={[v.change,{color:change<0?red:green,backgroundColor:change<0?'#FFF0F2':'#EDFAF2'}]}>{`${change<0?'↓':change===0?'':'↑'} ${Math.abs(change).toLocaleString('vi-VN',{maximumFractionDigits:1})}%`}</Text>}</View></View>
   </Pressable>;
 }
 export function ValueRow({label,value,onPress,help,onHelp}:{label:string;value:number|null;onPress?:()=>void;help?:string;onHelp:(message:string)=>void}){
   return <View style={v.balanceRow}><View style={[v.row,{flex:1}]}><Text style={[v.label,{flexShrink:1}]}>{label}</Text>{help&&<Pressable accessibilityRole="button" accessibilityLabel={`Giải thích ${label}`} onPress={()=>onHelp(help)} style={v.info}><Info size={13} color={colors.muted}/></Pressable>}</View>
-    {onPress?<Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value===null?'Chưa có dữ liệu':money(value)}. Xem chi tiết`} onPress={onPress}><Text style={v.amount}>{value===null?'—':money(value)}</Text></Pressable>:<Text style={v.amount}>{value===null?'—':money(value)}</Text>}
+    {onPress?<Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value===null?'Chưa có dữ liệu':money(value)}. Xem chi tiết`} onPress={onPress}><Text style={[v.amount,value===null&&v.muted]}>{value===null?'Chưa có dữ liệu':money(value)}</Text></Pressable>:<Text style={[v.amount,value===null&&v.muted]}>{value===null?'Chưa có dữ liệu':money(value)}</Text>}
   </View>;
 }
 export function MiniMetric({label,value,Icon,color=colors.text,onPress}:{label:string;value:number;Icon:FinanceIcon;color?:string;onPress?:()=>void}){

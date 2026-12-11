@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react-native';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { dateRange, formatDate, presetLabels, validateRange, vietnamToday, type DateRange, type Preset } from '../../features/dashboard';
 
-export function DateRangePicker({ range, preset, onChange, maxDate, maxDays=93, presets=['today','week','month','thisMonth','custom'] }: { range: DateRange; preset: Preset; maxDate?: string; maxDays?:number; presets?:Preset[]; onChange: (range: DateRange, preset: Preset) => void }) {
+export function DateRangePicker({ range, preset, onChange, maxDate, maxDays=93, presets=['today','week','month','thisMonth','custom'],labels={} }: { range: DateRange; preset: Preset; maxDate?: string; maxDays?:number; presets?:Preset[]; labels?:Partial<Record<Preset,string>>; onChange: (range: DateRange, preset: Preset) => void }) {
   const [mode, setMode] = useState<'presets' | 'calendar' | null>(null);
   const [draft, setDraft] = useState(range);
   const [edge, setEdge] = useState<'from' | 'to'>('from');
@@ -25,14 +25,14 @@ export function DateRangePicker({ range, preset, onChange, maxDate, maxDays=93, 
   const apply = () => { const invalid = validateRange(draft.from, draft.to, limit, maxDays); setError(invalid); if (!invalid) { onChange(draft, 'custom'); setMode(null); } };
   return <>
     <View style={styles.filters}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Khoảng thời gian: ${presetLabels[preset]}`} accessibilityState={{ expanded: mode === 'presets' }} onPress={() => setMode('presets')} style={styles.presetButton}><CalendarDays size={15} color="#6B6A77" /><Text style={styles.filterText}>{presetLabels[preset]}</Text><ChevronDown size={13} color="#777581" /></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Khoảng thời gian: ${labels[preset]??presetLabels[preset]}`} accessibilityState={{ expanded: mode === 'presets' }} onPress={() => setMode('presets')} style={styles.presetButton}><CalendarDays size={15} color="#6B6A77" /><Text style={styles.filterText}>{labels[preset]??presetLabels[preset]}</Text><ChevronDown size={13} color="#777581" /></Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={`Chọn ngày, từ ${formatDate(range.from)} đến ${formatDate(range.to)}`} onPress={openCalendar} style={styles.rangeButton}><CalendarDays size={15} color="#6B6A77" /><Text style={styles.filterText}>{formatDate(range.from)} – {formatDate(range.to)}</Text></Pressable>
     </View>
     <Modal visible={mode !== null} transparent animationType="fade" onRequestClose={() => setMode(null)}>
       <View style={styles.overlay}><Pressable accessibilityRole="button" accessibilityLabel="Đóng bộ lọc thời gian" style={StyleSheet.absoluteFill} onPress={() => setMode(null)} />
         <View role="dialog" accessibilityViewIsModal accessibilityLabel="Bộ lọc thời gian" style={styles.modal}>
           <View style={styles.modalHeading}><Text style={styles.modalTitle}>{mode === 'presets' ? 'Chọn thời gian' : 'Khoảng thời gian'}</Text><Pressable accessibilityRole="button" accessibilityLabel="Đóng" onPress={() => setMode(null)} style={styles.iconButton}><X size={19} color="#777581" /></Pressable></View>
-          {mode === 'presets' ? <View>{presets.map(item => <Pressable key={item} accessibilityRole="button" onPress={() => { if (item === 'custom') openCalendar(); else { onChange(dateRange(item), item); setMode(null); } }} style={[styles.presetOption, preset === item && styles.selectedOption]}><Text style={styles.optionText}>{presetLabels[item]}</Text>{preset === item && <Check size={16} color="#E92634" />}</Pressable>)}</View> : <>
+          {mode === 'presets' ? <ScrollView style={{maxHeight:420,flexShrink:1}}>{presets.map(item => <Pressable key={item} accessibilityRole="button" onPress={() => { if (item === 'custom') openCalendar(); else { onChange(dateRange(item), item); setMode(null); } }} style={[styles.presetOption, preset === item && styles.selectedOption]}><Text style={styles.optionText}>{labels[item]??presetLabels[item]}</Text>{preset === item && <Check size={16} color="#E92634" />}</Pressable>)}</ScrollView> : <>
             <View style={styles.dates}>{(['from', 'to'] as const).map(item => <Pressable key={item} accessibilityRole="button" onPress={() => setEdge(item)} style={[styles.dateBox, edge === item && styles.activeDate]}><Text style={styles.dateLabel}>{item === 'from' ? 'Từ ngày' : 'Đến ngày'}</Text><Text style={styles.dateValue}>{formatDate(draft[item])}</Text></Pressable>)}</View>
             <View style={styles.monthHeading}><Pressable accessibilityRole="button" accessibilityLabel="Tháng trước" disabled={month <= '2000-01'} onPress={() => moveMonth(-1)} style={styles.iconButton}><ChevronLeft size={18} color="#6B6A77" /></Pressable><Text style={styles.monthText}>Tháng {monthIndex}, {year}</Text><Pressable accessibilityRole="button" accessibilityLabel="Tháng sau" disabled={month >= limit.slice(0, 7)} onPress={() => moveMonth(1)} style={styles.iconButton}><ChevronRight size={18} color={month >= limit.slice(0, 7) ? '#D8D5DD' : '#6B6A77'} /></Pressable></View>
             <View style={styles.calendar}>{['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(day => <View key={day} style={styles.dayCell}><Text style={styles.weekday}>{day}</Text></View>)}

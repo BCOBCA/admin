@@ -21,7 +21,7 @@ test('complaint and return evidence validation remains intact', () => {
 test('complaints stay independent of the new read-only finance overview', () => {
   assert.match(readFileSync(new URL('../app/finance.tsx',import.meta.url),'utf8'),/screens\/FinanceOverviewScreen/);
   assert.equal(existsSync(new URL('../src/screens/FinanceScreen.tsx',import.meta.url)),false);
-  assert.equal(existsSync(new URL('../src/services/finance-export.ts',import.meta.url)),false);
+  assert.match(readFileSync(new URL('../src/services/finance-export.ts',import.meta.url),'utf8'),/\/admin\/marketplace-finance\/reports\//);
   assert.equal(existsSync(new URL('../src/components/finance/FinanceSettings.tsx',import.meta.url)),false);
   assert.match(readFileSync(new URL('../app/complaints.tsx',import.meta.url),'utf8'),/screens\/ComplaintsScreen/);
 });

@@ -4,11 +4,14 @@ import { newVoucherDraft, validatePlatformVoucher, type PlatformVoucherDraft } f
 import { api } from '../../services/api';
 import { colors } from '../../theme';
 import { StoreDialog, StoreSelect, ui } from '../stores/StoreControls';
+import { estimateVoucherBudget } from '../../features/platform-wallet';
+import { money } from '../../features/dashboard';
 
 export function CreateVoucherForm({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
   const [draft, setDraft] = useState(newVoucherDraft);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const budget = estimateVoucherBudget(draft.discountType, draft.discountValue, draft.maxDiscount, draft.usageLimit);
   const field = (key: keyof PlatformVoucherDraft, label: string, placeholder = '', numeric = false) => <View style={[s.field, (numeric || key === 'startsAt' || key === 'expiresAt') && s.rowField]}><Text style={s.label}>{label}</Text><TextInput accessibilityLabel={label} value={draft[key]} onChangeText={value => setDraft(old => ({ ...old, [key]: value }))} editable={!saving} keyboardType={numeric ? 'numeric' : 'default'} placeholder={placeholder} placeholderTextColor="#AA9DB3" maxLength={key === 'description' ? 10000 : key === 'code' ? 50 : 30} style={s.input} /></View>;
   const save = async () => {
     if (saving) return;
@@ -26,9 +29,10 @@ export function CreateVoucherForm({ onClose, onCreated }: { onClose: () => void;
       <View style={s.row}>{field('discountValue',draft.discountType === 'PERCENT' ? 'Giá trị giảm (%)' : 'Giá trị giảm (đ)','',true)}{draft.discountType !== 'FIXED' && field('maxDiscount','Giảm tối đa (đ)','Không giới hạn',true)}</View>
       <View style={s.row}>{field('minOrderAmount','Đơn tối thiểu (đ)','0',true)}{field('usageLimit','Tổng lượt sử dụng','Không giới hạn',true)}{field('perUserLimit','Lượt mỗi người','1',true)}</View>
       <View style={s.row}>{field('startsAt','Bắt đầu (giờ Việt Nam)','DD/MM/YYYY HH:mm')}{field('expiresAt','Kết thúc (giờ Việt Nam)','DD/MM/YYYY HH:mm')}</View>
-      <Text style={ui.muted}>Nhập thời gian theo DD/MM/YYYY HH:mm. Để trống tổng lượt sử dụng nếu không giới hạn.</Text>
+      <Text style={ui.muted}>Nhập thời gian theo DD/MM/YYYY HH:mm. Voucher sàn cần số lượt hữu hạn để bảo đảm ngân sách.</Text>
+      <View style={{ padding: 13, borderRadius: 7, backgroundColor: colors.primarySoft, gap: 6 }}><Text style={[s.label, { color: colors.primary, fontWeight: '700' }]}>Ngân sách ước tính: {budget === null ? 'Chưa đủ thông tin' : money(budget)}</Text><Text style={ui.muted}>Giá trị giảm tối đa × số lượt. Khi xác nhận phát hành, hệ thống giữ khoản này từ ví sàn; chưa ghi chi thực tế. Nếu không đủ tiền, voucher sẽ không được phát hành.</Text></View>
       {!!error && <Text role="alert" style={ui.error}>{error}</Text>}
-      <View style={s.footer}><Pressable accessibilityRole="button" disabled={saving} onPress={onClose} style={ui.secondary}><Text style={ui.bodyText}>Hủy</Text></Pressable><Pressable accessibilityRole="button" disabled={saving} onPress={() => void save()} style={[ui.primary,{ backgroundColor: colors.primary }]}>{saving && <ActivityIndicator size="small" color="#FFF" />}<Text style={ui.primaryText}>{saving ? 'Đang tạo…' : 'Tạo voucher'}</Text></Pressable></View>
+      <View style={s.footer}><Pressable accessibilityRole="button" disabled={saving} onPress={onClose} style={ui.secondary}><Text style={ui.bodyText}>Hủy</Text></Pressable><Pressable accessibilityRole="button" disabled={saving || budget === null} onPress={() => void save()} style={[ui.primary,{ backgroundColor: colors.primary, opacity: budget === null ? .5 : 1 }]}>{saving && <ActivityIndicator size="small" color="#FFF" />}<Text style={ui.primaryText}>{saving ? 'Đang phát hành…' : 'Xác nhận phát hành'}</Text></Pressable></View>
     </View>
   </StoreDialog>;
 }

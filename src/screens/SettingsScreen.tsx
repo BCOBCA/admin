@@ -13,7 +13,7 @@ const date = (value: string) => new Intl.DateTimeFormat('vi-VN', { dateStyle: 's
 function Action({ title, onPress, disabled, secondary = false }: { title: string; onPress: () => void; disabled?: boolean; secondary?: boolean }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={title} disabled={disabled} accessibilityState={{ disabled: !!disabled }} onPress={onPress}
     style={({ pressed }) => [s.action, { backgroundColor: secondary ? colors.surface : colors.primary, borderColor: secondary ? colors.border : colors.primary, opacity: disabled ? .45 : pressed ? .8 : 1 }]}>
-    {!secondary && <Save size={15} color="#FFF" aria-hidden />}<Text style={{ color: secondary ? colors.text : '#FFF', fontSize: 13, fontWeight: '600' }}>{title}</Text>
+    {!secondary && <Save size={15} color="#FFF" aria-hidden />}<Text style={{ color: secondary ? colors.text : '#FFF', fontSize: 12, fontWeight: '600' }}>{title}</Text>
   </Pressable>;
 }
 
@@ -49,11 +49,11 @@ export default function SettingsScreen() {
     } finally { lock.current = false; setBusy(false); }
   };
 
-  return <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: wide ? 24 : 16, gap: 20, width: '100%', maxWidth: 1220, alignSelf: 'center' }}>
-    <View style={{ gap: 6 }}><View style={s.row}><Settings size={23} color={colors.primary} aria-hidden /><Text accessibilityRole="header" style={s.title}>Cài đặt hệ thống</Text></View><Text style={s.muted}>Quản lý các thông số vận hành của sàn.</Text></View>
-    <View style={{ flexDirection: wide ? 'row' : 'column', alignItems: 'flex-start', gap: 20 }}>
+  return <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: wide ? 16 : 12, gap: 12, width: '100%', maxWidth: 1120, alignSelf: 'center' }}>
+    <View style={{ gap: 4 }}><View style={s.row}><Settings size={21} color={colors.primary} aria-hidden /><Text accessibilityRole="header" style={s.title}>Cài đặt hệ thống</Text></View><Text style={s.muted}>Quản lý các thông số vận hành của sàn.</Text></View>
+    <View style={{ flexDirection: wide ? 'row' : 'column', alignItems: 'flex-start', gap: 12 }}>
       <View style={[s.panel, { flex: wide ? 1 : undefined, width: wide ? undefined : '100%', minWidth: 0 }]}>
-        <View style={[s.row, { alignItems: 'flex-start' }]}><View style={s.icon}><Percent size={21} color={colors.primary} aria-hidden /></View><View style={{ flex: 1, gap: 5 }}><Text accessibilityRole="header" style={s.subtitle}>Phí sàn</Text><Text style={s.muted}>Tỷ lệ phí dùng để tính phần phí sàn trên đơn hàng.</Text></View></View>
+        <View style={[s.row, { alignItems: 'flex-start' }]}><View style={s.icon}><Percent size={18} color={colors.primary} aria-hidden /></View><View style={{ flex: 1, gap: 3 }}><Text accessibilityRole="header" style={s.subtitle}>Phí sàn</Text><Text style={s.muted}>Tỷ lệ phí dùng để tính phần phí sàn trên đơn hàng.</Text></View></View>
         {query.loading && !current && <ActivityIndicator accessibilityLabel="Đang tải cấu hình phí sàn" color={colors.primary} style={{ padding: 28 }} />}
         {!!query.error && !current && <View style={{ gap: 12 }}><Text accessibilityRole="alert" style={s.error}>{query.error}</Text><Action title="Thử tải lại" onPress={reload} secondary /></View>}
         {current && <>
@@ -64,34 +64,34 @@ export default function SettingsScreen() {
           {!!message && <View style={s.success}><Check size={17} color="#247653" aria-hidden /><Text accessibilityLiveRegion="polite" style={{ color: '#247653', fontSize: 13, lineHeight: 20, flex: 1 }}>{message}</Text></View>}
           {conflict && <Action title="Tải cấu hình mới nhất" onPress={reload} secondary />}
           {review && <View style={s.confirm}><Text style={s.label}>Xác nhận thay đổi phí sàn</Text><Text style={s.body}>{feePercent(current.platformFeeRate)}% → {next === undefined ? '—' : feePercent(next)}%</Text><Text style={s.muted}>Áp dụng cho đơn tạo sau khi lưu. Các đơn đã tạo giữ nguyên mức phí gốc.</Text><View style={[s.row, { flexWrap: 'wrap' }]}><Action title={busy ? 'Đang lưu…' : 'Xác nhận lưu'} disabled={!canSave} onPress={() => void save()} /><Action title="Quay lại chỉnh sửa" secondary disabled={busy} onPress={() => setReview(false)} /></View></View>}
-          {!review && <View style={[s.between, { borderTopWidth: 1, borderColor: colors.border, paddingTop: 16 }]}><Text style={[s.note, { flex: 1 }]}>{current.updatedAt ? `Cập nhật lúc ${date(current.updatedAt)}` : 'Chưa có lần cập nhật cấu hình.'}</Text><Action title="Lưu thay đổi" disabled={!canSave} onPress={() => { setReview(true); setMessage(''); }} /></View>}
+          {!review && <View style={[s.between, { borderTopWidth: 1, borderColor: colors.border, paddingTop: 12 }]}><Text style={[s.note, { flex: 1 }]}>{current.updatedAt ? `Cập nhật lúc ${date(current.updatedAt)}` : 'Chưa có lần cập nhật cấu hình.'}</Text><Action title="Lưu thay đổi" disabled={!canSave} onPress={() => { setReview(true); setMessage(''); }} /></View>}
         </>}
       </View>
-      <View style={[s.panel, { width: wide ? 290 : '100%', gap: 18 }]}><View style={s.row}><ShieldCheck size={20} color={colors.primary} aria-hidden /><Text style={s.label}>Phạm vi áp dụng</Text></View><Text style={s.body}>Mỗi đơn lưu riêng mức phí sàn tại thời điểm tạo đơn.</Text><Text style={s.muted}>Thay đổi tại đây không tính lại phí của đơn cũ hoặc các khoản đã quyết toán.</Text><View style={{ borderTopWidth: 1, borderColor: colors.border, paddingTop: 16, gap: 10 }}><Info size={18} color={colors.muted} aria-hidden /><Text style={s.note}>Đây là tỷ lệ phí của sàn, không bao gồm phí vận chuyển hoặc phí của cổng thanh toán.</Text></View></View>
+      <View style={[s.panel, { width: wide ? 264 : '100%', gap: 12 }]}><View style={s.row}><ShieldCheck size={18} color={colors.primary} aria-hidden /><Text style={s.label}>Phạm vi áp dụng</Text></View><Text style={s.body}>Mỗi đơn lưu riêng mức phí sàn tại thời điểm tạo đơn.</Text><Text style={s.muted}>Thay đổi tại đây không tính lại phí của đơn cũ hoặc các khoản đã quyết toán.</Text><View style={{ borderTopWidth: 1, borderColor: colors.border, paddingTop: 12, gap: 6 }}><Info size={16} color={colors.muted} aria-hidden /><Text style={s.note}>Đây là tỷ lệ phí của sàn, không bao gồm phí vận chuyển hoặc phí của cổng thanh toán.</Text></View></View>
     </View>
   </ScrollView>;
 }
 
 const s = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
-  panel: { padding: 20, gap: 20, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
-  title: { fontSize: 23, lineHeight: 30, fontWeight: '700', color: colors.text },
-  subtitle: { fontSize: 17, lineHeight: 24, fontWeight: '700', color: colors.text },
-  body: { fontSize: 14, lineHeight: 22, color: colors.text },
-  label: { fontSize: 13, lineHeight: 20, fontWeight: '600', color: colors.text },
-  muted: { fontSize: 13, lineHeight: 20, color: colors.muted, flexShrink: 1 },
-  note: { fontSize: 12, lineHeight: 19, color: colors.muted },
+  panel: { padding: 14, gap: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  title: { fontSize: 21, lineHeight: 28, fontWeight: '700', color: colors.text },
+  subtitle: { fontSize: 15, lineHeight: 21, fontWeight: '700', color: colors.text },
+  body: { fontSize: 13, lineHeight: 20, color: colors.text },
+  label: { fontSize: 12, lineHeight: 18, fontWeight: '600', color: colors.text },
+  muted: { fontSize: 12, lineHeight: 18, color: colors.muted, flexShrink: 1 },
+  note: { fontSize: 11, lineHeight: 17, color: colors.muted },
   error: { fontSize: 13, lineHeight: 20, color: colors.primary },
-  value: { fontSize: 14, fontWeight: '600', color: colors.text },
-  icon: { padding: 10, borderRadius: 9, backgroundColor: colors.primarySoft },
-  current: { padding: 16, borderRadius: 9, backgroundColor: '#F7F7FA', flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
-  rate: { fontSize: 30, lineHeight: 40, fontWeight: '700', color: colors.text },
+  value: { fontSize: 13, fontWeight: '600', color: colors.text },
+  icon: { padding: 8, borderRadius: 7, backgroundColor: colors.primarySoft },
+  current: { padding: 12, borderRadius: 7, backgroundColor: '#F7F7FA', flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
+  rate: { fontSize: 26, lineHeight: 34, fontWeight: '700', color: colors.text },
   badge: { flexDirection: 'row', gap: 5, alignItems: 'center', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 5, backgroundColor: '#EAF6EF' },
-  inputRow: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: 8, paddingRight: 14, maxWidth: 280, width: '100%' },
-  input: { flex: 1, minWidth: 0, minHeight: 46, paddingHorizontal: 14, fontSize: 18, fontWeight: '600', color: colors.text },
-  example: { gap: 12, borderTopWidth: 1, borderColor: colors.border, paddingTop: 16 },
+  inputRow: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: 7, paddingRight: 12, maxWidth: 240, width: '100%' },
+  input: { flex: 1, minWidth: 0, minHeight: 44, paddingHorizontal: 12, fontSize: 16, fontWeight: '600', color: colors.text },
+  example: { gap: 8, borderTopWidth: 1, borderColor: colors.border, paddingTop: 12 },
   action: { minHeight: 40, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 7, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
-  confirm: { padding: 16, gap: 12, borderWidth: 1, borderColor: '#F2D4CB', borderRadius: 8, backgroundColor: '#FFF9F6' },
+  confirm: { padding: 12, gap: 8, borderWidth: 1, borderColor: '#F2D4CB', borderRadius: 8, backgroundColor: '#FFF9F6' },
   success: { flexDirection: 'row', gap: 9, alignItems: 'flex-start', backgroundColor: '#EFF8F2', padding: 12, borderRadius: 8 },
 });

@@ -5,6 +5,7 @@ import { shipmentStatus, orderHistoryStatus } from '../../features/storeShipping
 import type { OrderDetails } from '../../features/storeResources';
 import { ResourceField, ResourceImage, ResourcePanel, resourceStyles as r } from '../stores/StoreResourceLayout';
 import { ui } from '../stores/StoreControls';
+import { ShipmentRecheck } from './ShipmentRecheck';
 
 const timestamp = (value: string | null) => value ? orderTime(value) : '—';
 function PaymentAmount({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
@@ -40,7 +41,7 @@ export function OrderDetailContent({ order, scope = 'store' }: { order: OrderDet
         <ResourcePanel title="Thanh toán"><ResourceField label="Phương thức của đơn hàng" value={paymentMethodLabel(order.paymentMethod)} /><ResourceField label="Trạng thái thanh toán" value={paymentStatusLabel(order.paymentStatus)} />{order.paidAt && <ResourceField label="Ngày thanh toán" value={timestamp(order.paidAt)} />}<View style={r.divider}><Text style={ui.muted}>{scope === 'user' ? 'Giá trị toàn bộ đơn hàng' : 'Giá trị hàng thuộc cửa hàng này'}</Text><PaymentAmount label="Tiền hàng" value={money(order.subtotal)} /><PaymentAmount label="Giảm giá tiền hàng" value={`−${money(order.discount)}`} />{scope === 'user' && <><PaymentAmount label="Phí vận chuyển" value={money(order.shippingFee ?? 0)} /><PaymentAmount label="Giảm phí vận chuyển" value={`−${money(order.shippingDiscount ?? 0)}`} /></>}<PaymentAmount label={scope === 'user' ? 'Tổng đơn hàng' : 'Giá trị của shop'} strong value={money(order.totalAmount)} /></View></ResourcePanel>
         <ResourcePanel title="Vận chuyển của đơn hàng">
           {order.shipments.length === 0 && <Text style={ui.muted}>Chưa có thông tin vận chuyển.</Text>}
-          {order.shipments.map(shipment => <View key={shipment.id} style={r.divider}><ShipmentField label="Đơn vị vận chuyển" value={shipment.carrier} /><ShipmentField label="Mã vận đơn" value={shipment.trackingCode} /><ShipmentField label="Trạng thái" value={shipmentStatus(shipment.status)} /><ShipmentField label="Bàn giao vận chuyển" value={timestamp(shipment.shippedAt)} /><ShipmentField label="Giao thành công" value={timestamp(shipment.deliveredAt)} /></View>)}
+          {order.shipments.map(shipment => <View key={shipment.id} style={r.divider}><ShipmentField label="Đơn vị vận chuyển" value={shipment.carrier} /><ShipmentField label="Mã vận đơn" value={shipment.trackingCode} /><ShipmentField label="Trạng thái" value={shipmentStatus(shipment.status)} /><ShipmentField label="Bàn giao vận chuyển" value={timestamp(shipment.shippedAt)} /><ShipmentField label="Giao thành công" value={timestamp(shipment.deliveredAt)} />{shipment.carrier==='GHN'&&!!shipment.trackingCode&&<ShipmentRecheck id={shipment.id}/>}</View>)}
         </ResourcePanel>
       </View>
     </View>

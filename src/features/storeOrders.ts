@@ -1,6 +1,6 @@
 export function orderStatusInfo(status: string) {
-  const labels: Record<string, string> = { PENDING: 'Chờ xác nhận', AWAITING_PAYMENT: 'Chờ thanh toán', CONFIRMED: 'Đã xác nhận', READY: 'Chờ giao hàng', READY_TO_SHIP: 'Chờ giao hàng', SHIPPING: 'Đang giao', DELIVERED: 'Hoàn thành', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã hủy', REFUNDED: 'Đã hoàn tiền', RETURN_REQUESTED: 'Yêu cầu trả hàng', RETURNED: 'Đã trả hàng' };
-  const tone = ['COMPLETED', 'DELIVERED'].includes(status) ? 'success' : ['CANCELLED', 'REFUNDED', 'RETURNED'].includes(status) ? 'danger' : status === 'SHIPPING' ? 'info' : 'pending';
+  const labels: Record<string, string> = { PENDING: 'Chờ xác nhận', AWAITING_PAYMENT: 'Chờ thanh toán', CONFIRMED: 'Đã xác nhận', READY: 'Chờ giao hàng', READY_TO_SHIP: 'Chờ giao hàng', SHIPPING: 'Đang giao', DELIVERED: 'Hoàn thành', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã hủy', REFUNDED: 'Đã hoàn tiền', RETURN_REQUESTED: 'Yêu cầu trả hàng', DELIVERY_FAILED: 'Giao thất bại do sự cố', RETURNED: 'Đã trả hàng' };
+  const tone = ['COMPLETED', 'DELIVERED'].includes(status) ? 'success' : ['CANCELLED', 'REFUNDED', 'RETURNED', 'DELIVERY_FAILED'].includes(status) ? 'danger' : status === 'SHIPPING' ? 'info' : 'pending';
   return { label: labels[status] ?? (status || '—'), tone } as const;
 }
 export function paymentStatusLabel(status: string) {

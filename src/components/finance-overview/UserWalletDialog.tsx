@@ -64,7 +64,7 @@ function WalletOperations({ onUpdated }: { onUpdated: () => void }) {
     {tab === 'refunds' && refunds.data?.items.map(item => <View key={item.id} style={{ gap: 9, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#ECECF2' }}>
       <View style={v.between}><Text style={v.amount}>{money(item.customerRefundAmount ?? item.amount)}</Text><Text style={v.label}>{labels[item.status] ?? item.status}</Text></View><Text style={v.muted}>{item.reason}</Text>
       <Text style={v.muted}>{item.destination === 'USER_WALLET' ? 'Hoàn vào ví người dùng' : 'Yêu cầu cũ · Hoàn theo phương thức gốc'}</Text>
-      {item.status === 'APPROVED' && item.destination === 'USER_WALLET' && <WalletAction title={'Xác nhận hoàn vào ví'} onPress={() => void run(() => api.request(`/admin/refunds/${item.id}/status`, 'PUT', { status: 'COMPLETED', providerRefundCode: '', restockReturnedItems: false, reason: 'Admin xác nhận hoàn tiền vào ví người dùng' }))} disabled={busy} />}
+      {item.status === 'APPROVED' && item.destination === 'USER_WALLET' && <WalletAction title={'Xác nhận hoàn vào ví'} onPress={() => void run(() => api.request(`/admin/refunds/${item.id}/complete-wallet`, 'POST', { reason: 'Admin xác nhận hoàn tiền vào ví người dùng' }))} disabled={busy} />}
     </View>)}
     {result.data && !result.data.items.length && <Text style={v.muted}>Chưa có yêu cầu.</Text>}
     <View style={v.between}>{<WalletAction title={'Trang trước'} onPress={() => setPage(n => n - 1)} disabled={busy || page <= 1} />}<Text style={v.muted}>Trang {page}</Text>{<WalletAction title={'Trang sau'} onPress={() => setPage(n => n + 1)} disabled={busy || !result.data || page * result.data.pageSize >= result.data.totalItems} />}</View>

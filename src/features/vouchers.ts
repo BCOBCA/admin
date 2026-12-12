@@ -71,7 +71,8 @@ export function validatePlatformVoucher(d: PlatformVoucherDraft, now = Date.now(
     : !d.description.trim() || d.description.length > 10000 ? 'Nhập tên chương trình / mô tả, tối đa 10.000 ký tự.'
     : !money(d.discountValue) || Number(d.discountValue) <= 0 || d.discountType === 'PERCENT' && Number(d.discountValue) > 100 ? 'Giá trị giảm không hợp lệ; tỷ lệ tối đa 100%.'
     : !money(d.minOrderAmount) || d.maxDiscount !== '' && (!money(d.maxDiscount) || Number(d.maxDiscount) <= 0) ? 'Đơn tối thiểu hoặc mức giảm tối đa không hợp lệ.'
-    : !integer(d.perUserLimit) || d.usageLimit !== '' && (!integer(d.usageLimit) || Number(d.perUserLimit) > Number(d.usageLimit)) ? 'Giới hạn phải là số nguyên dương; mỗi người không vượt tổng lượt.'
+    : d.discountType === 'PERCENT' && !d.maxDiscount ? 'Voucher phần trăm cần mức giảm tối đa để giữ ngân sách.'
+    : !integer(d.perUserLimit) || !integer(d.usageLimit) || Number(d.perUserLimit) > Number(d.usageLimit) ? 'Giới hạn phải là số nguyên dương; mỗi người không vượt tổng lượt.'
     : !Number.isFinite(start) || !Number.isFinite(end) || end <= start || end <= now ? 'Nhập ngày giờ DD/MM/YYYY HH:mm; kết thúc phải sau bắt đầu và sau hiện tại.' : '';
   return { error, input: { code: d.code.trim().toUpperCase(), name: d.code.trim().toUpperCase(), description: d.description.trim(), discountType: d.discountType, discountValue: Number(d.discountValue), maxDiscount: d.discountType !== 'FIXED' && d.maxDiscount ? Number(d.maxDiscount) : null, minOrderAmount: Number(d.minOrderAmount), usageLimit: d.usageLimit ? Number(d.usageLimit) : null, perUserLimit: Number(d.perUserLimit), startsAt: Number.isFinite(start) ? new Date(start).toISOString() : '', expiresAt: Number.isFinite(end) ? new Date(end).toISOString() : '', targets: [], storeId: null, isActive: true, pointCost: 0, minLevel: 1, isFlashSale: false } };
 }

@@ -42,7 +42,6 @@ export default function AffiliateManagementScreen() {
       </View>
       <StoreSelect label="Shop" value={storeId} options={[{ key: '',label: 'Tất cả shop' },...(stores.data?.items ?? []).map(t => ({ key: t.id,label: t.name }))]} onChange={value => { setStoreId(value); setPage(1); }} />
       <StoreSelect label="Danh mục" value={categoryId} options={[{ key: '',label: 'Tất cả danh mục' },...(categories.data?.items ?? []).map(t => ({ key: t.id,label: t.name }))]} onChange={value => { setCategoryId(value); setPage(1); }} />
-      <ProgramButton secondary title="Làm mới" onPress={refresh} />
     </View>
     {(stores.error || categories.error) && <Text role="alert" style={p.error}>{stores.error || categories.error}</Text>}
     {!!notice && <Text accessibilityLiveRegion="polite" style={p.notice}>{notice}</Text>}

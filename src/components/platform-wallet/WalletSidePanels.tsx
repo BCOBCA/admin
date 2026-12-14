@@ -4,6 +4,7 @@ import { holdLabels, type PlatformWallet, type WalletHold } from '../../features
 import { money } from '../../features/dashboard';
 import { colors } from '../../theme';
 import { WalletCard, amber, green, w, type WalletIcon } from './WalletUI';
+import { WalletBankLogo } from './WalletBankLogo';
 
 const icons: Record<string, WalletIcon> = { VOUCHER: TicketPercent, SHIPPING: Truck, AFFILIATE: Users, WITHDRAW: ArrowUpFromLine, EXPENSE: Wallet };
 export function WalletHoldSummary({ holds, total, onView }: { holds: WalletHold[]; total: number; onView: (kind?: string) => void }) {
@@ -18,7 +19,7 @@ export function WalletHoldSummary({ holds, total, onView }: { holds: WalletHold[
 export function WalletBankPanel({ bank, onManage }: { bank: PlatformWallet['bank']; onManage: () => void }) {
   const configured = !!bank.accountNumber;
   return <WalletCard title="Ngân hàng nhận tiền" Icon={Landmark} action="Quản lý" onAction={onManage}><View style={w.inset}>
-    {configured ? <><View style={w.row}><View style={{ width: 28, height: 28, borderRadius: 7, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EFF8F1' }}><Landmark size={16} color={green} /></View><Text style={w.strong}>{bank.bankName}</Text></View>
+    {configured ? <><View style={w.row}><WalletBankLogo name={bank.bankName} /><Text style={w.strong}>{bank.bankName}</Text></View>
       {[['Số tài khoản', bank.accountNumber], ['Chủ tài khoản', bank.accountHolder]].map(([label, value]) => <View key={label} style={[w.between, { alignItems: 'flex-start' }]}><Text style={w.label}>{label}</Text><Text selectable style={[w.text, { flex: 1, textAlign: 'right' }]}>{value}</Text></View>)}
       <View style={w.between}><Text style={w.label}>Trạng thái</Text><Text style={[w.label, { color: amber }]}>Đã lưu · chưa xác minh tự động</Text></View>
       <Text style={w.label}>Dùng làm tài khoản nhận khi tạo yêu cầu rút tiền.</Text>

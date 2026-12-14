@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { Image as ImageIcon, Plus, RefreshCw, Trash2 } from 'lucide-react-native';
+import { Image as ImageIcon, Plus, Trash2 } from 'lucide-react-native';
 import { api } from '../services/api';
 import { useCaseData } from '../features/useCaseData';
 import { bannerInput, bannerStatus, bannerStatusLabels, imageUpload, newBannerDraft, readBanners, readUploadedImage, type Banner } from '../features/banners';
@@ -54,7 +54,7 @@ export default function BannersScreen() {
     </View>
     {!!message && <Text accessibilityLiveRegion="polite" style={s.success}>{message}</Text>}
     <View style={s.panel}>
-      <View style={s.between}><Text style={s.subtitle}>Danh sách banner{list.data ? ` (${list.data.totalItems})` : ''}</Text><Pressable accessibilityRole="button" accessibilityLabel="Làm mới banner" disabled={busy} onPress={refresh} style={{ minHeight: 38, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 6 }}><RefreshCw size={14} color={colors.muted} /><Text style={s.muted}>Làm mới</Text></Pressable></View>
+      <View style={s.between}><Text style={s.subtitle}>Danh sách banner{list.data ? ` (${list.data.totalItems})` : ''}</Text></View>
       {list.loading && <ActivityIndicator accessibilityLabel="Đang tải banner" color={colors.primary} style={{ margin: 30 }} />}
       {!!list.error && <View style={{ gap: 10 }}><Text accessibilityRole="alert" style={s.error}>{list.error}</Text><Action title="Thử lại" onPress={refresh} secondary /></View>}
       {list.data && !list.data.items.length && <View style={{ alignItems: 'center', paddingVertical: 40, gap: 10 }}><ImageIcon size={36} color={colors.muted} /><Text style={s.subtitle}>Chưa có banner</Text><Text style={s.muted}>Thêm ảnh để hiển thị banner trên trang chủ.</Text><Action title="Thêm banner đầu tiên" onPress={add} disabled={busy} /></View>}

@@ -1,15 +1,16 @@
 import { withdrawalBanks } from '../data/withdrawal-banks.ts';
 
-export type UserWithdrawal = { id: string; amount: number; feeAmount: number; netAmount: number; bankName: string; accountNumber: string; accountHolder: string; status: string; transactionReference: string; requestedAt: string; processedAt: string | null; confirmedAt: string | null; rejectionReason: string; hasProof: boolean; userName: string; userEmail: string };
+export type UserWithdrawal = { id: string; amount: number; feeAmount: number; netAmount: number; bankName: string; accountNumber: string; accountHolder: string; status: string; transactionReference: string; requestedAt: string; processedAt: string | null; confirmedAt: string | null; bankConfirmedAt?: string | null; canProcessPayout?: boolean; rejectionReason: string; hasProof: boolean; userName: string; userEmail: string };
 export type WithdrawalPage = { items: UserWithdrawal[]; totalItems: number; page: number; pageSize: number; totalPages: number };
 export type BankDetails = { bankName: string; accountNumber: string; accountHolder: string };
-export type Receipt = { imageBase64: string; contentType: string; uploadedAt?: string };
+export type Receipt = { imageBase64: string; contentType: string; uploadedAt?: string; bankConfirmedAt?: string | null };
 export const withdrawalLabels: Record<string,string> = { PENDING:'Chờ xác nhận', APPROVED:'Đã xác nhận', PAID:'Hoàn thành', REJECTED:'Đã từ chối' };
 const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 export function readWithdrawals(value:unknown):WithdrawalPage {
   if(!object(value)||!Array.isArray(value.items)||!['totalItems','page','pageSize','totalPages'].every(k=>Number.isInteger(value[k])&&Number(value[k])>=0)
     || !value.items.every(v=>object(v)&&['id','bankName','accountNumber','accountHolder','status','transactionReference','requestedAt','rejectionReason','userName','userEmail'].every(k=>typeof v[k]==='string')
-      && !!withdrawalLabels[String(v.status)] && ['amount','feeAmount','netAmount'].every(k=>typeof v[k]==='number'&&Number.isFinite(v[k])&&Number(v[k])>=0)&&typeof v.hasProof==='boolean')) throw new Error('Dữ liệu yêu cầu rút tiền không hợp lệ.');
+      && !!withdrawalLabels[String(v.status)] && ['amount','feeAmount','netAmount'].every(k=>typeof v[k]==='number'&&Number.isFinite(v[k])&&Number(v[k])>=0)&&typeof v.hasProof==='boolean'
+      &&(v.canProcessPayout===undefined||typeof v.canProcessPayout==='boolean')&&(v.bankConfirmedAt==null||typeof v.bankConfirmedAt==='string'))) throw new Error('Dữ liệu yêu cầu rút tiền không hợp lệ.');
   return value as WithdrawalPage;
 }
 export function readBankDetails(value:unknown):BankDetails {
@@ -26,8 +27,12 @@ export function readReceiptFile(file:File):Promise<Receipt> {
     try{resolve(readWithdrawalProof({imageBase64:String(reader.result).split(',')[1],contentType:file.type}));}catch(error){reject(error);}
   };reader.readAsDataURL(file);});
 }
-export function canCompleteWithdrawal(item:Pick<UserWithdrawal,'status'|'hasProof'>,reference:string,busy:boolean){return !busy&&item.status==='APPROVED'&&item.hasProof&&reference.trim().length>0&&reference.trim().length<=150;}
-export function rejectionInput(reason:string){reason=reason.trim();if(!reason||reason.length>1000)throw new Error('Nhập lý do từ chối từ 1 đến 1000 ký tự.');return{status:'REJECTED',rejectionReason:reason};}
+export function withdrawalConfirmationTime(value:string) {
+  return new Date(new Date(value).getTime()+7*60*60*1000).toISOString().slice(0,19).replace('T',' ');
+}
+export function canCompleteWithdrawal(item:Pick<UserWithdrawal,'status'|'hasProof'|'canProcessPayout'>,reference:string,busy:boolean){return !busy&&item.status==='APPROVED'&&item.canProcessPayout===true&&item.hasProof&&reference.trim().length>0&&reference.trim().length<=150;}
+export function canRejectWithdrawal(item:Pick<UserWithdrawal,'status'|'hasProof'|'canProcessPayout'>){return !item.hasProof&&(item.status==='PENDING'||item.status==='APPROVED'&&item.canProcessPayout===true);}
+export function rejectionInput(reason:string,bankPaymentFailedVerified=false){reason=reason.trim();if(!reason||reason.length>1000)throw new Error('Nhập lý do từ chối từ 1 đến 1000 ký tự.');return{status:'REJECTED',rejectionReason:reason,...(bankPaymentFailedVerified?{bankPaymentFailedVerified:true}:{})};}
 const normalize=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase().replace(/[^a-z0-9]/g,'');
 const tlv=(tag:string,value:string)=>tag+String(value.length).padStart(2,'0')+value;
 // NAPAS QR IBFT to account: 38 = GUID + BIN/account + QRIBFTTA; CRC-16/CCITT-FALSE.

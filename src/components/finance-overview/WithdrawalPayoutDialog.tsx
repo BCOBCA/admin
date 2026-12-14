@@ -4,7 +4,7 @@ import { SvgXml } from 'react-native-svg';
 import { toSVG } from '@bwip-js/generic';
 import { StoreDialog } from '../stores/StoreControls';
 import { money } from '../../features/dashboard';
-import { canCompleteWithdrawal, withdrawalLabels, withdrawalQR, type BankDetails, type Receipt, type UserWithdrawal } from '../../features/user-withdrawals';
+import { canCompleteWithdrawal, canRejectWithdrawal, withdrawalConfirmationTime, withdrawalLabels, withdrawalQR, type BankDetails, type Receipt, type UserWithdrawal } from '../../features/user-withdrawals';
 import { colors } from '../../theme';
 
 export function WithdrawalAction({ title, onPress, disabled = false, primary = false }: { title: string; onPress: () => void; disabled?: boolean; primary?: boolean }) {
@@ -13,13 +13,15 @@ export function WithdrawalAction({ title, onPress, disabled = false, primary = f
 export function WithdrawalPayoutDialog(p: { item: UserWithdrawal; bank: BankDetails | null; receipt: Receipt | null; reference: string; busy: boolean; error: string; onReference: (value: string) => void; onUpload: (file: File) => void; onRetry: () => void; onComplete: () => void; onReject: () => void; onClose: () => void }) {
   const qr = p.bank ? withdrawalQR(p.bank, p.item.netAmount, p.item.id) : null;
   const xml = useMemo(() => qr ? toSVG({ bcid: 'qrcode', text: qr, scale: 3, padding: 4 }) : null, [qr]);
-  const editable = p.item.status === 'APPROVED';
+  const editable = p.item.status === 'APPROVED' && p.item.canProcessPayout === true;
+  const otherOperator = p.item.status === 'APPROVED' && !p.item.canProcessPayout;
+  const confirmedAt = p.item.bankConfirmedAt ?? p.receipt?.bankConfirmedAt ?? p.receipt?.uploadedAt;
   return <StoreDialog visible title={editable ? 'Chuyển khoản rút tiền' : 'Chi tiết yêu cầu rút tiền'} maxWidth={540} onClose={() => { if (!p.busy) p.onClose(); }}><View style={{ gap: 14 }}>
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}><Text style={muted}>#{p.item.id.slice(0, 8).toUpperCase()}</Text><Text style={{ color: colors.primary, fontWeight: '600', fontSize: 12 }}>{withdrawalLabels[p.item.status]}</Text></View>
     <View style={{ padding: 12, backgroundColor: '#FFF4F5', borderRadius: 10, gap: 7 }}><Line label="Số tiền rút" value={money(p.item.amount)} /><Line label="Phí rút tiền" value={money(p.item.feeAmount)} /><Line label="Chuyển cho người dùng" value={money(p.item.netAmount)} strong /></View>
     {p.busy && <ActivityIndicator color={colors.primary} />}
     {!!p.error && <Text accessibilityRole="alert" style={{ ...muted, color: '#C62D41' }}>{p.error}</Text>}
-    {p.bank ? <View style={{ gap: 10 }}>
+    {otherOperator ? <Text style={muted}>Yêu cầu đang do quản trị viên đã xác nhận phụ trách chuyển khoản. Người khác chỉ theo dõi kết quả để tránh xử lý đồng thời.</Text> : p.bank ? <View style={{ gap: 10 }}>
       {xml ? <View accessibilityRole="image" accessibilityLabel="Mã VietQR chuyển khoản rút tiền" style={{ alignSelf: 'center', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#ECECF2', borderRadius: 12, padding: 8 }}><SvgXml xml={xml} width={192} height={192} /></View> : <Text style={muted}>Ngân hàng hoặc định dạng tài khoản chưa hỗ trợ QR. Dùng thông tin thụ hưởng bên dưới để chuyển khoản.</Text>}
       <Line label="Ngân hàng" value={p.bank.bankName} /><Line label="Số tài khoản" value={p.bank.accountNumber} /><Line label="Chủ tài khoản" value={p.bank.accountHolder} />
       {editable && <Text style={muted}>Kiểm tra người nhận trên ứng dụng ngân hàng và chuyển đúng số tiền thực nhận. Quét QR chưa đồng nghĩa đã chuyển thành công.</Text>}
@@ -34,9 +36,11 @@ export function WithdrawalPayoutDialog(p: { item: UserWithdrawal; bank: BankDeta
         }, style: { maxWidth: '100%', padding: 10, border: '1px dashed #EDBFC6', borderRadius: 8, background: '#FFFAFB', fontSize: 12 } }) : <Text style={muted}>Tải ảnh chứng từ trên phiên bản quản trị web.</Text>}
       </View>
       <View style={{ gap: 6 }}><Text style={{ ...muted, fontWeight: '600', color: colors.text }}>Mã giao dịch ngân hàng *</Text><TextInput accessibilityLabel="Mã giao dịch ngân hàng" placeholder="Nhập mã giao dịch chuyển khoản thành công" value={p.reference} onChangeText={p.onReference} editable={!p.busy} maxLength={150} style={{ borderWidth: 1, borderColor: '#E1E4ED', borderRadius: 8, minHeight: 42, paddingHorizontal: 11, color: colors.text, fontSize: 13 }} /></View>
-      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}><WithdrawalAction title="Từ chối yêu cầu" disabled={p.busy} onPress={p.onReject} /><WithdrawalAction title="Xác nhận hoàn thành" primary disabled={!canCompleteWithdrawal(p.item, p.reference, p.busy)} onPress={p.onComplete} /></View>
+      {!confirmedAt && <Text style={muted}>Thời gian được hệ thống tự ghi khi lưu chứng từ thành công.</Text>}
+      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>{canRejectWithdrawal(p.item) && <WithdrawalAction title="Từ chối yêu cầu" disabled={p.busy} onPress={p.onReject} />}<WithdrawalAction title="Xác nhận hoàn thành" primary disabled={!canCompleteWithdrawal(p.item, p.reference, p.busy)} onPress={p.onComplete} /></View>
     </>}
     {!editable && !!p.item.transactionReference && <Line label="Mã giao dịch" value={p.item.transactionReference} />}
+    {!!confirmedAt && <Line label="Hệ thống ghi nhận chứng từ (giờ Việt Nam)" value={withdrawalConfirmationTime(confirmedAt)} />}
   </View></StoreDialog>;
 }
 const muted = { color: '#7B8294', fontSize: 12, lineHeight: 18 };

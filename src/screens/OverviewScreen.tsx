@@ -81,7 +81,7 @@ export default function OverviewScreen() {
           </View>
         </View>}
 
-    {!busy && !error && requestRange && <View style={styles.bottomNote}><Text style={styles.bottomNoteText}>Thống kê theo giờ Việt Nam (GMT+7).</Text><Pressable accessibilityRole="button" accessibilityLabel="Làm mới tổng quan" onPress={refresh} style={styles.refresh}><RefreshCw size={12} color="#97919F" /><Text style={styles.bottomNoteText}>Làm mới dữ liệu</Text></Pressable></View>}
+    {!busy && !error && requestRange && <View style={styles.bottomNote}><Text style={styles.bottomNoteText}>Thống kê theo giờ Việt Nam (GMT+7).</Text></View>}
   </ScrollView>;
 }
 const styles = StyleSheet.create({

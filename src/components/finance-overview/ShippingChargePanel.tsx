@@ -143,7 +143,7 @@ export function ShippingChargePanel({id,onChanged}:{id:string;onChanged:()=>void
       {historyOpen&&data.history.map(h=><View key={h.id} style={{gap:4,paddingVertical:8,borderBottomWidth:1,borderBottomColor:'#ECEEF3'}}><Text style={v.label}>{h.kind==='INVOICE'?(h.cause.startsWith('GHN_')?'Tự động ghi phí từ GHN':'Ghi nhận / cập nhật phí GHN'):shippingActions[h.kind as keyof typeof shippingActions]??h.kind} · {dateLabel(h.occurredAt)}</Text><Text selectable style={v.muted}>Chứng từ: {h.evidenceReference||h.reference}</Text><Text style={v.label}>{h.kind==='CUSTOMER_DEDUCTION'?`Phí hoàn trong khoản hoàn tiền: ${money(h.customerRecoveryAmount)}`:`Thay đổi phí GHN: ${money(h.amount)} · Sàn: ${money(h.platformCost)} · Shop: ${money(h.shopLiability)} · Khách: ${money(h.customerLiability)}`}</Text></View>)}
       <Text style={v.muted}>Số liệu cập nhật lúc {dateLabel(data.asOf)}</Text>
     </>}
-    {action('Tải lại chi tiết',()=>setRevision(n=>n+1),busy)}
+    {!!state.error && action('Thử lại',()=>setRevision(n=>n+1),busy)}
   </View>;
 }
 

@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "BCOBCA Admin",
+  "short_name": "BCA Admin",
+  "lang": "vi",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#D9343E",
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "/icons/web-app-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/web-app-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

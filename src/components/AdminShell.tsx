@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { navigationItems } from '../navigation/items';
 import { colors } from '../theme';
 import { useSession } from '../auth/SessionProvider';
+import { WebAppInstallButton } from './WebAppInstallButton';
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
@@ -46,7 +47,7 @@ export function AdminShell({ children }: PropsWithChildren) {
         <View style={styles.avatar}><UserRound size={18} color="#FFFFFF" /></View>{width >= 600 && <View style={styles.accountInfo}><Text numberOfLines={1} style={styles.accountName}>{user?.fullName || 'Admin'}</Text><Text style={styles.accountRole}>{user?.roles.includes('SuperAdmin') ? 'Super Admin' : 'Quản trị viên'}</Text></View>}<ChevronDown size={14} color={colors.muted} />
       </Pressable>
     </View>
-    <Modal visible={accountOpen} transparent animationType="fade" onRequestClose={() => setAccountOpen(false)}><View style={styles.accountOverlay}><Pressable accessibilityRole="button" accessibilityLabel="Đóng menu tài khoản" onPress={() => setAccountOpen(false)} style={StyleSheet.absoluteFill} /><View accessibilityViewIsModal style={styles.accountMenu}><Text style={styles.accountMenuName}>{user?.fullName || 'Admin'}</Text><Text style={styles.accountMenuPage}>{currentPage}</Text><Pressable accessibilityRole="button" accessibilityLabel="Đăng xuất" onPress={() => { setAccountOpen(false); void logout(); }} style={styles.logout}><LogOut size={17} color={colors.primary} /><Text style={styles.logoutText}>Đăng xuất</Text></Pressable></View></View></Modal>
+    <Modal visible={accountOpen} transparent animationType="fade" onRequestClose={() => setAccountOpen(false)}><View style={styles.accountOverlay}><Pressable accessibilityRole="button" accessibilityLabel="Đóng menu tài khoản" onPress={() => setAccountOpen(false)} style={StyleSheet.absoluteFill} /><View accessibilityViewIsModal style={styles.accountMenu}><Text style={styles.accountMenuName}>{user?.fullName || 'Admin'}</Text><Text style={styles.accountMenuPage}>{currentPage}</Text><WebAppInstallButton variant="menu" /><Pressable accessibilityRole="button" accessibilityLabel="Đăng xuất" onPress={() => { setAccountOpen(false); void logout(); }} style={styles.logout}><LogOut size={17} color={colors.primary} /><Text style={styles.logoutText}>Đăng xuất</Text></Pressable></View></View></Modal>
     <View style={styles.body}>
       {desktop && <Sidebar />}
       <View style={styles.content}>{children}</View>

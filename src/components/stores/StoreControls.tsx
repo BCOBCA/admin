@@ -14,7 +14,7 @@ export function StoreBadge({ status, verified }: { status?: StoreRow['status']; 
   const backgroundColor = status === 'inactive' ? '#FFEBEF' : status === 'pending' ? '#FFF5DF' : verified === false ? '#F0EFF5' : '#E6F7EC';
   return <View style={[ui.badge, { backgroundColor }]}>{verified && <Check size={10} color={color} />}<Text style={[ui.badgeText, { color }]}>{status ? statusLabels[status] : verified ? 'Đã xác minh' : 'Chưa xác minh'}</Text></View>;
 }
-export function StoreSelect({ label, value, options, onChange, layout = 'list' }: { label: string; value: string; options: { key: string; label: string }[]; onChange: (value: string) => void; layout?: 'list' | 'month' | 'year' }) {
+export function StoreSelect({ label, value, options, onChange, layout = 'list', accessibilityLabel }: { label: string; value: string; options: { key: string; label: string }[]; onChange: (value: string) => void; layout?: 'list' | 'month' | 'year'; accessibilityLabel?: string }) {
   const [open, setOpen] = useState(false);
   const period = layout !== 'list';
   if (period) return <>
@@ -32,7 +32,7 @@ export function StoreSelect({ label, value, options, onChange, layout = 'list' }
       })}</View>
     </StoreDialog>
   </>;
-  return <><Pressable accessibilityRole="button" accessibilityLabel={`${label || 'Khoảng thời gian'}: ${options.find(o => o.key === value)?.label ?? ''}`} accessibilityState={{ expanded: open }} onPress={() => setOpen(true)} style={ui.select}><Text style={ui.selectText}>{label}{label ? ': ' : ''}{options.find(o => o.key === value)?.label}</Text><ChevronDown size={12} color="#85808E" /></Pressable>
+  return <><Pressable accessibilityRole="button" accessibilityLabel={`${accessibilityLabel || label || 'Khoảng thời gian'}: ${options.find(o => o.key === value)?.label ?? ''}`} accessibilityState={{ expanded: open }} onPress={() => setOpen(true)} style={ui.select}><Text style={ui.selectText}>{label}{label ? ': ' : ''}{options.find(o => o.key === value)?.label}</Text><ChevronDown size={12} color="#85808E" /></Pressable>
     <StoreDialog visible={open} title={label || 'Lựa chọn'} onClose={() => setOpen(false)}>{options.map(o => <Pressable key={o.key} accessibilityRole="radio" accessibilityState={{ checked: value === o.key }} onPress={() => { onChange(o.key); setOpen(false); }} style={ui.option}><Text style={ui.bodyText}>{o.label}</Text>{value === o.key && <Check size={16} color="#ED293B" />}</Pressable>)}</StoreDialog></>;
 }
 export function StoreDialog({ visible, title, onClose, children, maxWidth=520,contentKey }: { visible: boolean; title: string; onClose: () => void; children: React.ReactNode;maxWidth?:number;contentKey?:string }) {

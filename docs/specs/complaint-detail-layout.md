@@ -1,0 +1,5 @@
+# Compact complaint detail
+
+Match the supplied reference using existing CaseRecord and ComplaintDetail data only. Header: back button immediately left of “Chi tiết khiếu nại”, existing code below, current status alongside. Desktop: compact information/content/history/evidence cards on the left and existing decision form on the right; narrow view stacks the form below. Show actual store, amount, time and initiator when available; no invented copy action, events, attachments, action options or 500-character rule. Keep existing 2000-character limit, validation, API payloads, shipping conclusions, replies and refund controls.
+
+Plan: (1) scope compact presentation to COMPLAINTS, leaving refunds intact; (2) reorganize existing complaint metadata, timeline and evidence with empty states; (3) retain decision semantics and verify Node complaint/shipping regressions, TypeScript, scoped ESLint, web build and isolated browser responsive layout. No dependencies, backend changes, commits or deployment.

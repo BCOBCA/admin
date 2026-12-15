@@ -5,7 +5,8 @@ export type RequestOptions = { timeoutMs?: number };
 
 export class ApiError extends Error {
   readonly status: number;
-  constructor(message: string, status = 0) { super(message); this.status = status; }
+  readonly retryAfterMs: number;
+  constructor(message: string, status = 0, retryAfterMs = 30000) { super(message); this.status = status; this.retryAfterMs = retryAfterMs; }
 }
 
 export class AdminApi {
@@ -20,6 +21,9 @@ export class AdminApi {
   private refreshing: Promise<void> | null = null;
   private restoring: Promise<void> | null = null;
   private queue: Promise<unknown> = Promise.resolve();
+  private refreshAt = 0;
+  private refreshFailure: ApiError | null = null;
+  private refreshRetryAt = 0;
 
   constructor(baseUrl: string, fetcher: Fetcher = fetch, native = false) {
     this.baseUrl = baseUrl.replace(/\/$/, ''); this.fetcher = fetcher; this.native = native;
@@ -29,6 +33,7 @@ export class AdminApi {
   private publish(snapshot: Snapshot) { this.snapshot = snapshot; this.listeners.forEach(listener => listener()); }
   private clear(error = '') {
     this.generation++; this.token = null; this.nativeRefreshToken = null; this.refreshing = null; this.restoring = null;
+    this.refreshAt = 0; this.refreshFailure = null; this.refreshRetryAt = 0;
     this.publish({ user: null, expiresAt: 0, error });
   }
   private assertGeneration(generation: number) {
@@ -56,6 +61,8 @@ export class AdminApi {
     if (!user.roles.some(role => role === 'Admin' || role === 'SuperAdmin')) throw new ApiError('Tài khoản không có quyền quản trị.', 403);
     if (this.snapshot.user && this.snapshot.user.id !== user.id) throw new ApiError('Tài khoản đã thay đổi. Vui lòng đăng nhập lại.', 401);
     this.token = result.accessToken;
+    this.refreshAt = expiresAt - Math.min(60000, Math.max(0, expiresAt - Date.now()) / 2);
+    this.refreshFailure = null; this.refreshRetryAt = 0;
     this.nativeRefreshToken = this.native ? result.refreshToken as string : null;
     this.publish({ user: { id: user.id, fullName: user.fullName, roles: user.roles }, expiresAt, error: '' });
   }
@@ -76,7 +83,11 @@ export class AdminApi {
       });
       if (response.status === 401) throw new ApiError('Thông tin đăng nhập hoặc phiên đăng nhập không hợp lệ.', 401);
       const payload = response.headers.get('content-type')?.includes('application/json') ? await response.json() : null;
-      if (!response.ok || payload?.success !== true) throw new ApiError(response.status >= 500 ? 'Máy chủ gặp lỗi. Vui lòng thử lại.' : typeof payload?.message === 'string' ? payload.message : 'Phản hồi API không hợp lệ.', response.status);
+      if (!response.ok || payload?.success !== true) {
+        const retryAfter = response.headers.get('retry-after');
+        const delay = retryAfter ? Number.isFinite(Number(retryAfter)) ? Number(retryAfter) * 1000 : Date.parse(retryAfter) - Date.now() : 30000;
+        throw new ApiError(response.status >= 500 ? 'Máy chủ gặp lỗi. Vui lòng thử lại.' : typeof payload?.message === 'string' ? payload.message : 'Phản hồi API không hợp lệ.', response.status, Number.isFinite(delay) ? Math.min(300000, Math.max(1000, delay)) : 30000);
+      }
       return payload.data;
     } catch (error) {
       if (error instanceof ApiError) throw error;
@@ -120,13 +131,17 @@ export class AdminApi {
   }
   private renew(): Promise<void> {
     if (this.refreshing) return this.refreshing;
+    if (this.refreshFailure && Date.now() < this.refreshRetryAt) return Promise.reject(this.refreshFailure);
     const generation = this.generation;
     const pending = this.lock(async () => {
       try {
         this.accept(await this.postSession('/auth/refresh', generation), generation);
         if (this.snapshot.expiresAt <= Date.now()) throw new ApiError('Máy chủ trả về token đã hết hạn.', 401);
       } catch (error) {
-        if (generation === this.generation) this.clear('Không thể gia hạn phiên. Vui lòng đăng nhập lại.');
+        if (generation === this.generation && error instanceof ApiError) {
+          if (error.status === 401 || error.status === 403) this.clear('Phiên không còn hợp lệ. Vui lòng đăng nhập lại.');
+          else { this.refreshFailure = error; this.refreshRetryAt = Date.now() + error.retryAfterMs; }
+        }
         throw error;
       }
     });
@@ -136,13 +151,18 @@ export class AdminApi {
   async ensureFresh(): Promise<void> {
     if (!this.snapshot.user) return;
     if (this.refreshing) { await this.refreshing; return; }
-    if (Date.now() >= this.snapshot.expiresAt) await this.renew();
+    if (Date.now() >= this.refreshAt) await this.renew();
   }
   async request(path: string, method = 'GET', body?: unknown, idempotencyKey?: string, options: RequestOptions = {}): Promise<unknown> {
     const timeoutMs=options.timeoutMs??15000;
     if(!Number.isInteger(timeoutMs)||timeoutMs<1000||timeoutMs>120000)throw new ApiError('Thời gian chờ yêu cầu không hợp lệ.',400);
     const generation = this.generation;
-    await this.ensureFresh(); this.assertGeneration(generation);
+    try { await this.ensureFresh(); }
+    catch (error) {
+      this.assertGeneration(generation);
+      if (!this.token || this.snapshot.expiresAt <= Date.now()) throw error;
+    }
+    this.assertGeneration(generation);
     if (!this.snapshot.user) throw new ApiError('Vui lòng đăng nhập quản trị.', 401);
     const token = this.token;
     try {

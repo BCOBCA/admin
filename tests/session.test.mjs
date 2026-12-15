@@ -6,6 +6,51 @@ const reply = (data, status = 200) => new Response(JSON.stringify({ success: sta
 const session = (token = 'old', roles = ['Admin'], expiresAt = new Date(Date.now() + 60000).toISOString()) => ({ accessToken: token, expiresAt, user: { id: 'admin-1', fullName: 'Admin', roles } });
 const deferred = () => { let resolve; const promise = new Promise(done => { resolve = done; }); return { promise, resolve }; };
 
+test('temporary proactive refresh failure retains the user and sends a still-valid access token', async context => {
+  context.mock.timers.enable({apis:['Date'],now:Date.now()});
+  let refreshes=0;let protectedCalls=0;
+  const api=new AdminApi('http://test/api',async(url,init)=>{
+    if(url.endsWith('/login'))return reply(session('old',['Admin'],new Date(Date.now()+30000).toISOString()));
+    if(url.endsWith('/refresh')){refreshes++;return reply(null,503);}
+    protectedCalls++;assert.equal(new Headers(init.headers).get('Authorization'),'Bearer old');return reply('ok');
+  });
+  await api.login('admin','password');
+  context.mock.timers.tick(15001);
+  await assert.rejects(api.ensureFresh(),e=>e.status===503);
+  assert.ok(api.getSnapshot().user);
+  assert.equal(await api.get('/admin/orders'),'ok');
+  assert.equal(refreshes,1);assert.equal(protectedCalls,1);
+});
+
+test('offline refresh retains the expired session so a later retry can recover without logging in', async context => {
+  context.mock.timers.enable({apis:['Date'],now:Date.now()});
+  let offline=true;
+  const api=new AdminApi('http://test/api',async url=>{
+    if(url.endsWith('/login'))return reply(session('old',['Admin'],new Date(Date.now()-1000).toISOString()));
+    if(offline)throw new Error('offline');return reply(session('new'));
+  });
+  await api.login('admin','password');await assert.rejects(api.ensureFresh());
+  assert.ok(api.getSnapshot().user);offline=false;
+  context.mock.timers.tick(30001);await api.ensureFresh();assert.ok(api.getSnapshot().user);assert.equal(api.getSnapshot().error,'');
+});
+
+test('refresh respects Retry-After and never sends an expired access token while waiting', async context => {
+  context.mock.timers.enable({apis:['Date'],now:Date.now()});
+  let refreshes=0;let protectedCalls=0;
+  const api=new AdminApi('http://test/api',async url=>{
+    if(url.endsWith('/login'))return reply(session('old',['Admin'],new Date(Date.now()-1000).toISOString()));
+    if(url.endsWith('/refresh')){
+      refreshes++;
+      return refreshes===1?new Response(JSON.stringify({success:false}),{status:429,headers:{'Content-Type':'application/json','Retry-After':'60'}}):reply(session('new'));
+    }
+    protectedCalls++;return reply('ok');
+  });
+  await api.login('admin','password');await assert.rejects(api.get('/admin/orders'),e=>e.status===429);
+  context.mock.timers.tick(30001);await assert.rejects(api.get('/admin/orders'),e=>e.status===429);
+  assert.equal(refreshes,1);assert.equal(protectedCalls,0);assert.ok(api.getSnapshot().user);
+  context.mock.timers.tick(30001);assert.equal(await api.get('/admin/orders'),'ok');assert.equal(refreshes,2);assert.equal(protectedCalls,1);
+});
+
 test('multipart uploads preserve the browser boundary and retry after token renewal', async () => {
   const form = new FormData(); form.append('file', new Blob(['image'], { type: 'image/png' }), 'banner.png');
   let calls = 0;
@@ -71,8 +116,8 @@ test('concurrent 401 responses share one refresh and retry with the new token', 
   assert.deepEqual(await Promise.all([api.get('/one'), api.get('/two')]), ['ok', 'ok']); assert.equal(refreshes, 1);
 });
 
-test('refresh rejection, network error, server error and malformed response clear session', async () => {
-  for (const failure of [() => new Response(null, { status: 401 }), () => reply(null, 503), () => { throw new Error('offline'); }, () => reply({})]) {
+test('definitively rejected or malformed refresh responses clear the session', async () => {
+  for (const failure of [() => new Response(null, { status: 401 }), () => reply(null, 403), () => reply({})]) {
     const api = new AdminApi('http://test/api', async url => url.endsWith('/login') ? reply(session('old', ['Admin'], new Date(Date.now() - 1000).toISOString())) : failure());
     await api.login('admin', 'password'); await assert.rejects(api.ensureFresh()); assert.equal(api.getSnapshot().user, null);
   }

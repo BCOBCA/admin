@@ -48,6 +48,10 @@ export function SessionProvider({ children }: PropsWithChildren) {
       timer = setTimeout(schedule, Math.min(remaining, 2147483647));
     };
     schedule();
+    // A transient network failure must not stop maintenance until the next focus.
+    const interval = setInterval(() => {
+      if (Platform.OS !== 'web' || document.visibilityState !== 'hidden' && navigator.onLine !== false) check();
+    }, 30000);
     const subscription = AppState.addEventListener('change', state => { if (state === 'active') check(); });
     if (Platform.OS === 'web') {
       window.addEventListener('focus', check);
@@ -55,7 +59,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
       document.addEventListener('visibilitychange', check);
     }
     return () => {
-      stopped = true; clearTimeout(timer); subscription.remove();
+      stopped = true; clearTimeout(timer); clearInterval(interval); subscription.remove();
       if (Platform.OS === 'web') {
         window.removeEventListener('focus', check); window.removeEventListener('online', check);
         document.removeEventListener('visibilitychange', check);
